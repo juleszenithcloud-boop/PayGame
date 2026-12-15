@@ -1,0 +1,358 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Tous les montants sont en unités mineures (centimes) : Int.
+
+enum Game {
+  GMOD
+  FIVEM
+  MINECRAFT
+  RUST
+}
+
+enum PackageType {
+  ONE_TIME
+  SUBSCRIPTION
+  WALLET_TOPUP
+}
+
+enum BillingInterval {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
+
+enum CommandTrigger {
+  PURCHASE
+  EXPIRATION
+  REFUND
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  DELIVERED
+  PARTIALLY_DELIVERED
+  REFUNDED
+  DISPUTED
+}
+
+enum PaymentGateway {
+  STRIPE
+  PAYPAL
+  CRYPTO
+}
+
+enum DeliveryStatus {
+  QUEUED
+  IN_PROGRESS
+  DELIVERED
+  FAILED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stores       Store[]
+  creatorCodes CreatorCode[]
+}
+
+model Store {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  currency  String   @default("EUR")
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner        User          @relation(fields: [ownerId], references: [id])
+  servers      GameServer[]
+  players      Player[]
+  categories   Category[]
+  packages     Package[]
+  coupons      Coupon[]
+  creatorCodes CreatorCode[]
+  orders       Order[]
+
+  @@index([ownerId])
+}
+
+model GameServer {
+  id         String    @id @default(cuid())
+  storeId    String
+  name       String
+  game       Game
+  // HMAC-SHA256(API_KEY_PEPPER, clé) : la clé en clair n'est jamais stockée.
+  apiKeyHash String    @unique
+  apiKeyHint String // 4 derniers caractères, pour l'affichage
+  online     Boolean   @default(false)
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  store    Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  packages PackageServer[]
+  jobs     DeliveryJob[]
+
+  @@index([storeId])
+}
+
+model Player {
+  id            String   @id @default(cuid())
+  storeId       String
+  username      String
+  steamId64     String?
+  license       String? // FiveM
+  uuid          String? // Minecraft
+  walletBalance Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders        Order[]
+  subscriptions Subscription[]
+
+  @@unique([storeId, steamId64])
+  @@unique([storeId, license])
+  @@unique([storeId, uuid])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  storeId   String
+  name      String
+  slug      String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  packages Package[]
+
+  @@unique([storeId, slug])
+}
+
+model Package {
+  id                   String           @id @default(cuid())
+  storeId              String
+  categoryId           String?
+  name                 String
+  description          String?
+  type                 PackageType      @default(ONE_TIME)
+  priceCents           Int
+  currency             String           @default("EUR")
+  // Abonnement : récurrence
+  billingInterval      BillingInterval?
+  billingIntervalCount Int              @default(1)
+  // Recharge wallet : montant crédité (centimes)
+  walletCreditCents    Int?
+  active               Boolean          @default(true)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  store         Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category      Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  commands      PackageCommand[]
+  servers       PackageServer[]
+  orderItems    OrderItem[]
+  subscriptions Subscription[]
+
+  @@index([storeId, active])
+}
+
+// Serveurs cibles d'un package.
+model PackageServer {
+  packageId String
+  serverId  String
+
+  package Package    @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  server  GameServer @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@id([packageId, serverId])
+}
+
+// Commande à exécuter à l'achat / expiration / remboursement.
+// Placeholders : {username} {steamid64} {license} {uuid}
+model PackageCommand {
+  id            String         @id @default(cuid())
+  packageId     String
+  trigger       CommandTrigger
+  command       String
+  requireOnline Boolean        @default(false)
+  position      Int            @default(0)
+
+  package Package       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  jobs    DeliveryJob[]
+
+  @@index([packageId, trigger])
+}
+
+model CreatorCode {
+  id                String   @id @default(cuid())
+  storeId           String
+  creatorId         String?
+  code              String
+  commissionPercent Decimal  @db.Decimal(5, 2)
+  active            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+
+  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  creator User?   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  orders  Order[]
+
+  @@unique([storeId, code])
+}
+
+model Coupon {
+  id             String    @id @default(cuid())
+  storeId        String
+  code           String
+  percentOff     Int? // 1..100
+  amountOffCents Int?
+  maxUses        Int?
+  usedCount      Int       @default(0)
+  expiresAt      DateTime?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+
+  store  Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@unique([storeId, code])
+}
+
+model Order {
+  id                String         @id @default(cuid())
+  storeId           String
+  playerId          String
+  status            OrderStatus    @default(PENDING)
+  // Idempotence : unique par boutique, fournie par le client ou dérivée.
+  idempotencyKey    String
+  gateway           PaymentGateway
+  gatewayRef        String? // ex. Stripe Checkout Session id
+  gatewayPaymentRef String? // ex. PaymentIntent id (remboursements / litiges)
+  paymentUrl        String?
+  subtotalCents     Int
+  discountCents     Int            @default(0)
+  totalCents        Int
+  currency          String
+  couponId          String?
+  creatorCodeId     String?
+  // Preuves de litige
+  customerEmail     String?
+  ipAddress         String?
+  userAgent         String?
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  player        Player         @relation(fields: [playerId], references: [id])
+  coupon        Coupon?        @relation(fields: [couponId], references: [id])
+  creatorCode   CreatorCode?   @relation(fields: [creatorCodeId], references: [id])
+  items         OrderItem[]
+  jobs          DeliveryJob[]
+  subscriptions Subscription[]
+
+  @@unique([storeId, idempotencyKey])
+  @@unique([gateway, gatewayRef])
+  @@index([playerId])
+  @@index([status])
+}
+
+model OrderItem {
+  id             String @id @default(cuid())
+  orderId        String
+  packageId      String
+  // Snapshots au moment de l'achat
+  name           String
+  unitPriceCents Int
+  quantity       Int    @default(1)
+
+  order   Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  package Package       @relation(fields: [packageId], references: [id])
+  jobs    DeliveryJob[]
+
+  @@index([orderId])
+}
+
+model DeliveryJob {
+  id               String         @id @default(cuid())
+  orderId          String
+  orderItemId      String
+  serverId         String
+  packageCommandId String?
+  trigger          CommandTrigger @default(PURCHASE)
+  // Commande finale, placeholders déjà résolus et assainis.
+  command          String
+  requireOnline    Boolean        @default(false)
+  // Garantit qu'un même job n'est jamais créé deux fois.
+  dedupeKey        String         @unique
+  status           DeliveryStatus @default(QUEUED)
+  attempts         Int            @default(0)
+  availableAt      DateTime       @default(now())
+  lockedAt         DateTime?
+  deliveredAt      DateTime?
+  // Preuve d'exécution renvoyée par le serveur de jeu.
+  executionLog     String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem      OrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  server         GameServer      @relation(fields: [serverId], references: [id], onDelete: Cascade)
+  packageCommand PackageCommand? @relation(fields: [packageCommandId], references: [id], onDelete: SetNull)
+
+  @@index([serverId, status, availableAt])
+  @@index([orderId])
+}
+
+model Subscription {
+  id                    String             @id @default(cuid())
+  playerId              String
+  packageId             String
+  orderId               String?
+  status                SubscriptionStatus @default(ACTIVE)
+  gatewaySubscriptionId String?            @unique
+  currentPeriodStart    DateTime
+  currentPeriodEnd      DateTime
+  expiresAt             DateTime // révocation automatique passé cette date
+  cancelAtPeriodEnd     Boolean            @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  player  Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  package Package @relation(fields: [packageId], references: [id])
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([status, expiresAt])
+}
+
+// Idempotence des webhooks : un event n'est jamais traité deux fois.
+model ProcessedWebhookEvent {
+  id          String         @id @default(cuid())
+  gateway     PaymentGateway
+  eventId     String
+  type        String
+  processedAt DateTime       @default(now())
+
+  @@unique([gateway, eventId])
+}
