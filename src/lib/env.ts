@@ -6,6 +6,7 @@ const schema = z.object({
   STRIPE_SECRET_KEY: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
   API_KEY_PEPPER: z.string().min(32),
+  ADMIN_SECRET: z.string().min(16),
   DELIVERY_LOCK_SECONDS: z.coerce.number().int().positive().default(120),
   DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
