@@ -24,7 +24,7 @@ export async function authenticateServer(req: Request): Promise<GameServer> {
   if (!match?.[1]) throw new ApiError(401, "Clé API manquante ou invalide", "unauthorized");
 
   const server = await db.gameServer.findUnique({ where: { apiKeyHash: hashApiKey(match[1]) } });
-  if (!server) throw new ApiError(401, "Clé API manquante ou invalide", "unauthorized");
+  if (!server || server.revokedAt) throw new ApiError(401, "Clé API manquante ou invalide", "unauthorized");
 
   return db.gameServer.update({
     where: { id: server.id },
