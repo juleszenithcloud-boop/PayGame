@@ -1,11 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { cartTotal } from "./cart";
+import { buildCheckoutBody, cartTotal, resolveIdempotencyKey, type IdempotencyAttempt, type IdKind } from "./cart";
 import { formatPrice, recurrenceLabel } from "./format";
 import type { CartItem } from "./types";
-
-type IdKind = "steamId64" | "license" | "uuid";
 
 const ID_FIELDS: Record<IdKind, { label: string; placeholder: string }> = {
   steamId64: { label: "SteamID64 (GMod, Rust)", placeholder: "76561198000000000" },
@@ -46,7 +44,7 @@ export function CartPanel({
 
   // La clé d'idempotence change dès que le contenu de la commande change :
   // un double-clic ou un retry réutilise la même commande, une modification en crée une nouvelle.
-  const lastAttempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const lastAttempt = useRef<IdempotencyAttempt | null>(null);
 
   const total = cartTotal(items);
   const currency = items[0]?.pkg.currency ?? "EUR";
@@ -56,24 +54,16 @@ export function CartPanel({
     if (loading || items.length === 0) return;
     setErrors([]);
 
-    const body = {
-      storeId,
-      player: { username: username.trim(), [idKind]: playerId.trim() },
-      items: items.map((i) => ({ packageId: i.pkg.id, quantity: i.quantity })),
-      ...(couponCode.trim() ? { couponCode: couponCode.trim().toUpperCase() } : {}),
-      ...(creatorCode.trim() ? { creatorCode: creatorCode.trim().toUpperCase() } : {}),
-    };
-    const fingerprint = JSON.stringify(body);
-    if (lastAttempt.current?.fingerprint !== fingerprint) {
-      lastAttempt.current = { fingerprint, key: crypto.randomUUID() };
-    }
+    const body = buildCheckoutBody({ storeId, items, username, idKind, playerId, couponCode, creatorCode });
+    const attempt = resolveIdempotencyKey(lastAttempt.current, body);
+    lastAttempt.current = attempt;
 
     setLoading(true);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, idempotencyKey: lastAttempt.current.key }),
+        body: JSON.stringify({ ...body, idempotencyKey: attempt.key }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         paymentUrl?: string;
