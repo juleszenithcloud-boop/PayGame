@@ -1,5 +1,18 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+/** URL de la base pour les tests d'intégration : TEST_DATABASE_URL > DATABASE_URL > .env > valeur factice. */
+function databaseUrl(): string {
+  const fromDotenv = (() => {
+    try {
+      return /^DATABASE_URL=["']?([^"'\r\n]+)["']?/m.exec(readFileSync(".env", "utf8"))?.[1];
+    } catch {
+      return undefined;
+    }
+  })();
+  return process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL ?? fromDotenv ?? "postgresql://test:test@localhost:5432/test";
+}
 
 export default defineConfig({
   resolve: {
@@ -8,11 +21,12 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    testTimeout: 20_000,
     include: ["src/**/*.test.ts"],
     // Variables minimales pour src/lib/env.ts (aucune vraie clé).
     env: {
       APP_URL: "http://localhost:3000",
-      DATABASE_URL: "postgresql://test:test@localhost:5432/test",
+      DATABASE_URL: databaseUrl(),
       STRIPE_SECRET_KEY: "sk_test_unit",
       STRIPE_WEBHOOK_SECRET: "whsec_unit",
       API_KEY_PEPPER: "0123456789abcdef0123456789abcdef0123456789abcdef",
