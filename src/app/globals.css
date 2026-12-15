@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Blanc Coton Mat #FAF9F6 */
+    --background: 45 29% 97%;
+    /* Prune Sombre #2A1E36 (encre) */
+    --foreground: 270 29% 16%;
+    --card: 0 0% 100%;
+    --card-foreground: 270 29% 16%;
+    /* Bleu Cobalt Franc #1D4ED8 */
+    --primary: 224 76% 48%;
+    --primary-foreground: 45 29% 97%;
+    /* Ambre Solaire #D97706 */
+    --secondary: 32 95% 44%;
+    --secondary-foreground: 270 29% 10%;
+    /* Accent / encres : Prune Sombre */
+    --accent: 270 29% 16%;
+    --accent-foreground: 45 29% 97%;
+    --muted: 45 18% 92%;
+    --muted-foreground: 270 10% 38%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 45 29% 97%;
+    --border: 270 12% 84%;
+    --input: 270 12% 84%;
+    --ring: 224 76% 48%;
+    --radius: 0.5rem;
+  }
+
+  * { @apply border-border; }
+  body { @apply bg-background font-body text-foreground antialiased; }
+  h1, h2, h3, h4 { @apply font-heading tracking-tight; }
+  code, kbd, samp { @apply font-mono; }
+}
