@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+const schema = z.object({
+  APP_URL: z.string().url(),
+  DATABASE_URL: z.string().min(1),
+  STRIPE_SECRET_KEY: z.string().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1),
+  API_KEY_PEPPER: z.string().min(32),
+  DELIVERY_LOCK_SECONDS: z.coerce.number().int().positive().default(120),
+  DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+});
+
+export type Env = z.infer<typeof schema>;
+
+let cached: Env | undefined;
+
+/** Lecture paresseuse : n'échoue qu'à l'usage, jamais au build. */
+export function env(): Env {
+  cached ??= schema.parse(process.env);
+  return cached;
+}
