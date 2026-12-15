@@ -95,6 +95,21 @@ npm run test:run  # exécution unique (CI)
 
 Le panier (`cart.test.ts`) et le moteur de livraison (`delivery.test.ts`, y compris les routes `queue` / `ack`) sont couverts. Les tests du moteur tournent sur une base **en mémoire** (`src/test/fake-db.ts`), sans PostgreSQL ni Stripe.
 
+#### Tests d'intégration PostgreSQL
+
+Les fichiers `src/test/integration/*.integration.test.ts` exécutent les vraies requêtes Prisma (checkout idempotent, webhook Stripe signé et idempotent, création de jobs sans doublon, verrouillage atomique concurrent, ACK, statuts `DELIVERED` / `PARTIALLY_DELIVERED`).
+
+```sh
+docker compose up -d db
+npx prisma db push
+npm run test:integration
+```
+
+- **Sans base joignable**, ces suites sont **ignorées** avec un message explicite : `npm run test:run` n'échoue pas.
+- La base utilisée est `TEST_DATABASE_URL`, sinon `DATABASE_URL` (variable d'environnement, puis `.env`). Préférez une base dédiée aux tests.
+- Garde-fou : un hôte non local est refusé sauf `ALLOW_REMOTE_INTEGRATION=1`.
+- Chaque suite travaille dans sa propre boutique (préfixe `it_…`) et la supprime à la fin : le script est relançable sans polluer la base.
+
 ## Administration (`/admin`)
 
 Connectez-vous avec `ADMIN_SECRET`. La session est un cookie **HTTP-only, SameSite=Strict, signé et expirant** (8 h). Les routes `/api/admin/*` acceptent ce cookie **ou** `Authorization: Bearer <ADMIN_SECRET>` pour les scripts. Tentatives de connexion limitées (5/minute/IP).
