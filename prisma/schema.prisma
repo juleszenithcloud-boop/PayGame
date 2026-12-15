@@ -105,6 +105,7 @@ model GameServer {
   apiKeyHash String    @unique
   apiKeyHint String // 4 derniers caractères, pour l'affichage
   online     Boolean   @default(false)
+  revokedAt  DateTime?
   lastSeenAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
