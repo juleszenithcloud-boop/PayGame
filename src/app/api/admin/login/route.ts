@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     res.cookies.set(ADMIN_COOKIE, createSessionToken(), {
       httpOnly: true,
       sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
+      secure: req.headers.get("x-forwarded-proto") === "https" || new URL(req.url).protocol === "https:",
       path: "/",
       maxAge: SESSION_TTL_SECONDS,
     });
