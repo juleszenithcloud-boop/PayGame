@@ -86,6 +86,15 @@ Le seed crée une boutique `demo`, un serveur `Demo GMod`, deux packs (`VIP Perm
 
 Vérifications : `npx tsc --noEmit`, `npx prisma validate`, `npx next build`.
 
+### Tests
+
+```sh
+npm test          # Vitest en mode watch
+npm run test:run  # exécution unique (CI)
+```
+
+Le panier (`cart.test.ts`) et le moteur de livraison (`delivery.test.ts`, y compris les routes `queue` / `ack`) sont couverts. Les tests du moteur tournent sur une base **en mémoire** (`src/test/fake-db.ts`), sans PostgreSQL ni Stripe.
+
 ## Administration (`/admin`)
 
 Connectez-vous avec `ADMIN_SECRET`. La session est un cookie **HTTP-only, SameSite=Strict, signé et expirant** (8 h). Les routes `/api/admin/*` acceptent ce cookie **ou** `Authorization: Bearer <ADMIN_SECRET>` pour les scripts. Tentatives de connexion limitées (5/minute/IP).
