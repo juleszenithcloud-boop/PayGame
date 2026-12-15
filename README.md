@@ -1,15 +1,163 @@
 # PayGame
 
-Alternative open source, auto-hébergeable et sans commission à Tebex. Next.js (App Router) + Prisma + PostgreSQL + Stripe.
+Alternative **open source, auto-hébergeable et sans commission** à Tebex pour les serveurs de jeu (GMod, FiveM, Minecraft, Rust).
+Boutique publique, paiements Stripe, file de livraison persistante et administration, dans **un seul projet Next.js**.
 
-## Démarrage
+## Architecture
+
+Monolithe unifié : un projet Next.js (App Router) + TypeScript strict, un `.env` à la racine, aucun dossier `frontend/` / `backend/`.
+
+```
+prisma/
+  schema.prisma          # modèle de données PostgreSQL
+  seed.ts                # données de test (idempotent)
+src/
+  app/
+    page.tsx             # boutique publique (/)
+    checkout/            # pages de retour Stripe (success / cancel)
+    admin/               # interface d'administration (/admin)
+    api/
+      checkout/          # POST : crée la commande + session de paiement
+      webhooks/stripe/   # POST : webhook signé, idempotent
+      delivery/queue/    # GET  : un serveur de jeu récupère ses livraisons
+      delivery/ack/      # POST : accusé de réception avec preuve d'exécution
+      admin/             # API de gestion (protégée)
+  components/            # shop/ (boutique) et admin/
+  lib/
+    db.ts                # singleton Prisma
+    env.ts               # variables d'environnement validées (Zod)
+    providers/           # interface PaymentProvider + Stripe (PayPal/Crypto : à ajouter ici)
+    engine/delivery.ts   # moteur de livraison (jobs, verrouillage, ACK, remboursements)
+    server-auth.ts       # clés API des serveurs de jeu
+    admin-auth.ts        # session admin signée
+```
+
+### Garanties de fiabilité
+
+- **Validation stricte** de toutes les entrées avec Zod.
+- **Idempotence** : `Idempotency-Key` sur le checkout ; chaque `event.id` de webhook n'est traité qu'une fois (marqueur + traitement dans une même transaction) ; chaque job de livraison a une `dedupeKey` unique.
+- **Signatures HMAC** : les webhooks Stripe sont vérifiés sur le corps brut avant tout traitement.
+- **Clés API serveurs** : seul le hash HMAC-SHA256 (avec `API_KEY_PEPPER`) est stocké ; la clé en clair n'est affichée qu'une fois.
+- **Livraison robuste** : verrouillage atomique des jobs, reprise des jobs bloqués, tentatives limitées avec délai croissant, preuve d'exécution conservée.
+- Les valeurs injectées dans les commandes serveur (`{username}`, `{steamid64}`…) sont **assainies**.
+
+## Configuration (`.env`)
 
 ```sh
-cp .env.example .env        # puis renseigner les clés Stripe
-docker compose up -d db
-npx prisma db push
-npm run db:seed             # données de test + clé API de test
+cp .env.example .env
+```
+
+| Variable | Rôle |
+| --- | --- |
+| `APP_URL` | URL publique (retours Stripe) |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Identifiants PostgreSQL (utilisés par Docker) |
+| `DATABASE_URL` | Connexion Prisma (en local : `localhost:5432`) |
+| `STRIPE_SECRET_KEY` | Clé secrète Stripe (`sk_test_…`) |
+| `STRIPE_WEBHOOK_SECRET` | Secret du webhook (`whsec_…`) |
+| `API_KEY_PEPPER` | Poivre HMAC des clés serveurs (≥ 32 car.) |
+| `ADMIN_SECRET` | Secret d'accès à `/admin` (≥ 16 car.) |
+| `DELIVERY_LOCK_SECONDS` | Délai avant qu'un job `IN_PROGRESS` sans ACK soit remis en file |
+| `DELIVERY_MAX_ATTEMPTS` | Tentatives maximum par job |
+
+> ⚠️ Les valeurs d'exemple sont à **remplacer** en production (`openssl rand -hex 32`). Ne committez jamais `.env`. Changer `API_KEY_PEPPER` invalide toutes les clés serveurs existantes.
+
+## Lancement
+
+### Avec Docker (PostgreSQL + application)
+
+```sh
+cp .env.example .env     # renseignez les clés Stripe et les secrets
+docker compose up --build
+```
+
+L'application démarre sur http://localhost:3000 et synchronise le schéma (`prisma db push`) au démarrage.
+
+### En local
+
+```sh
+npm install
+docker compose up -d db      # PostgreSQL seul
+npx prisma db push           # crée les tables
+npm run db:seed              # données de test (rejouable)
 npm run dev
 ```
 
-Webhooks en local : `stripe listen --forward-to localhost:3000/api/webhooks/stripe`
+Le seed crée une boutique `demo`, un serveur `Demo GMod`, deux packs (`VIP Permanent`, `VIP Mensuel`), le code promo `WELCOME10` et le code créateur `DEMOCREATOR`. Il affiche une **clé API de test fixe** (développement uniquement).
+
+Vérifications : `npx tsc --noEmit`, `npx prisma validate`, `npx next build`.
+
+## Administration (`/admin`)
+
+Connectez-vous avec `ADMIN_SECRET`. La session est un cookie **HTTP-only, SameSite=Strict, signé et expirant** (8 h). Les routes `/api/admin/*` acceptent ce cookie **ou** `Authorization: Bearer <ADMIN_SECRET>` pour les scripts. Tentatives de connexion limitées (5/minute/IP).
+
+- **Commandes** : statuts, joueur, montant, détail des jobs (statut, tentatives, horodatage, logs) et bouton **Relancer** pour un job `FAILED`.
+- **Serveurs** : création (GMod, FiveM, Minecraft, Rust), clé `pgk_…` affichée une seule fois, régénération, révocation.
+- **Packs** : catégories, packs (achat unique, abonnement, recharge wallet), serveurs cibles et commandes (achat / expiration / remboursement, option « joueur en ligne »). Aucun serveur coché = tous les serveurs.
+- **Codes** : codes promo (% ou €, limite d'usage, expiration) et codes créateur (commission), activables/désactivables. Normalisés en majuscules.
+
+L'admin gère la boutique la plus ancienne ; si aucune n'existe, un formulaire de création s'affiche.
+
+## Tester le paiement avec la Stripe CLI
+
+1. Renseignez `STRIPE_SECRET_KEY` (clé de test) dans `.env`.
+2. Lancez l'application (`npm run dev`) puis, dans un autre terminal :
+   ```sh
+   stripe listen --forward-to localhost:3000/api/webhooks/stripe
+   ```
+3. Copiez le `whsec_…` affiché dans `STRIPE_WEBHOOK_SECRET` et redémarrez l'application.
+4. Ouvrez http://localhost:3000, ajoutez un pack au panier, payez avec la carte `4242 4242 4242 4242`.
+5. La commande passe `PAID`, les `DeliveryJob` sont créés ; suivez-les dans `/admin`.
+
+Événements gérés : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid` (renouvellement), `customer.subscription.deleted` (expiration), `charge.refunded`, `charge.dispute.created`.
+
+## Connecter un serveur de jeu
+
+Créez le serveur dans `/admin/servers` et copiez sa clé `pgk_…`. Le serveur de jeu interroge l'API régulièrement (toutes les 5–10 s) avec `Authorization: Bearer <clé>`.
+
+**`GET /api/delivery/queue?limit=20&online=<id1>,<id2>`** : récupère et verrouille des livraisons. `online` liste les identifiants (steamId64 / license / uuid) des joueurs connectés ; les jobs « joueur en ligne requis » ne sont renvoyés que pour eux.
+
+```json
+{ "jobs": [{ "id": "clx…", "orderId": "clx…", "command": "ulx adduserid 7656… vip",
+             "trigger": "PURCHASE", "requireOnline": false, "attempt": 1,
+             "player": { "username": "Tester", "steamId64": "7656…", "license": null, "uuid": null } }] }
+```
+
+**`POST /api/delivery/ack`** : confirme l'exécution (ou l'échec) avec une preuve.
+
+```json
+{ "jobId": "clx…", "success": true, "log": "ulx adduserid OK" }
+```
+
+Sans ACK avant `DELIVERY_LOCK_SECONDS`, le job est remis en file ; en cas d'échec il est rejoué avec un délai croissant jusqu'à `DELIVERY_MAX_ATTEMPTS`, puis passe `FAILED` (relançable depuis l'admin). Un ACK rejoué est sans effet.
+
+Exemple GMod (Lua, à adapter) :
+
+```lua
+local BASE, KEY = "https://boutique.example.com", "pgk_..."
+local function ack(id, ok, log)
+  HTTP({ url = BASE .. "/api/delivery/ack", method = "POST", type = "application/json",
+         headers = { Authorization = "Bearer " .. KEY },
+         body = util.TableToJSON({ jobId = id, success = ok, log = log }) })
+end
+timer.Create("PayGamePoll", 10, 0, function()
+  HTTP({ url = BASE .. "/api/delivery/queue", method = "GET",
+         headers = { Authorization = "Bearer " .. KEY },
+         success = function(code, body)
+           if code ~= 200 then return end
+           for _, job in ipairs(util.JSONToTable(body).jobs or {}) do
+             game.ConsoleCommand(job.command .. "\n")
+             ack(job.id, true, "executed: " .. job.command)
+           end
+         end })
+end)
+```
+
+## Ajouter une passerelle de paiement
+
+Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) — `createCheckout` et `parseWebhook` qui retourne des événements normalisés — puis enregistrez-la dans `src/lib/providers/index.ts`.
+
+## Limites actuelles
+
+- Une seule boutique gérée dans l'admin.
+- PayPal et Crypto : architecture prête, non implémentés.
+- Pas de tâche planifiée d'expiration : la fin d'un abonnement vient de l'événement Stripe.
