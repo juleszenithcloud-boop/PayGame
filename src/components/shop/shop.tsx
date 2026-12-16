@@ -53,7 +53,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-[1.1fr_1fr]">
           <div className="min-w-0">
             <h1 className="break-words text-4xl font-extrabold leading-tight sm:text-5xl">
-              {store.name}, livré en jeu <span className="text-accent">automatiquement.</span>
+              {store.name}, <span className="underline decoration-accent decoration-4 underline-offset-8">livré en jeu</span> à la seconde près.
             </h1>
             <p className="mt-4 max-w-xl text-lg text-dim">Grades, abonnements et crédits. Payez, le serveur s'occupe du reste.</p>
             <a href="#packs" className={cx(btn("solid"), "mt-6 h-12 px-6")}>Voir les packs</a>
@@ -84,7 +84,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={cx("h-9 rounded-full border px-4 text-sm font-bold", category === c ? "border-accent bg-accent text-white" : "border-edge bg-bg text-dim hover:text-ink")}
+                className={cx("h-9 rounded-md border px-4 text-sm font-semibold", category === c ? "border-ink bg-ink text-white" : "border-edge bg-bg text-dim hover:text-ink")}
               >
                 {c ?? "Tout"}
               </button>

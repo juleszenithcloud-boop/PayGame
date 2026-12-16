@@ -202,7 +202,7 @@ export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet
                   <div className="space-y-2">
                     {methods.map((m) => (
                       <label key={m} className={cx("flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm", selected === m ? "border-accent bg-raised" : "border-line")}>
-                        <input type="radio" name="gateway" className="accent-[#e5146f]" checked={selected === m} onChange={() => setMethod(m)} />
+                        <input type="radio" name="gateway" className="accent-[#ff1e8a]" checked={selected === m} onChange={() => setMethod(m)} />
                         {METHODS[m] ?? m}
                       </label>
                     ))}

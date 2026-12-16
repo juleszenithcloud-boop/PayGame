@@ -10,5 +10,6 @@
   body { @apply min-h-screen bg-bg font-body text-[15px] leading-relaxed text-ink antialiased; }
   h1, h2, h3 { @apply font-heading; letter-spacing: -0.025em; text-wrap: balance; }
   code { @apply font-mono; }
+  ::selection { background: #ff1e8a; color: #fff; }
   a, button, input, select, textarea, summary { @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent; }
 }

@@ -1,16 +1,17 @@
+import { Zap } from "lucide-react";
 import * as React from "react";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const VARIANTS = {
   solid: "border-accent bg-accent text-white hover:bg-accent-hover",
-  quiet: "border-edge text-ink hover:bg-soft",
-  danger: "border-edge text-bad hover:bg-soft",
+  quiet: "border-edge bg-panel text-ink hover:border-ink",
+  danger: "border-edge bg-panel text-bad hover:border-bad",
 };
 
 export function btn(variant: keyof typeof VARIANTS = "quiet", size: "sm" | "md" = "md") {
   return cx(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
     size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-10 px-4 text-sm",
     VARIANTS[variant],
   );
@@ -23,7 +24,7 @@ export function Button({ variant, size, className, type = "button", ...p }: Butt
 }
 
 const control =
-  "block w-full rounded-md border border-edge bg-bg px-3 text-sm text-ink placeholder:text-dim/70 focus:border-accent disabled:opacity-50";
+  "block w-full rounded-md border border-edge bg-panel px-3 text-sm text-ink placeholder:text-dim/70 focus:border-accent disabled:opacity-50";
 
 export const Input = ({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) => <input className={cx(control, "h-10", className)} {...p} />;
 export const Select = ({ className, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) => <select className={cx(control, "h-10", className)} {...p} />;
@@ -42,7 +43,7 @@ export function Field({ label, hint, className, children }: { label: string; hin
 
 export const Check = ({ label, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { label: React.ReactNode }) => (
   <label className="flex cursor-pointer items-center gap-2 text-sm">
-    <input type="checkbox" className="size-4 shrink-0 accent-[#e5146f]" {...p} />
+    <input type="checkbox" className="size-4 shrink-0 accent-[#ff1e8a]" {...p} />
     <span>{label}</span>
   </label>
 );
@@ -145,12 +146,11 @@ export function Notice({ tone = "bad", children }: { tone?: "bad" | "amber"; chi
 
 export function Brand() {
   return (
-    <span className="inline-flex items-center gap-2 font-heading text-xl font-extrabold tracking-tight">
-      <svg aria-hidden viewBox="0 0 32 32" className="size-7">
-        <rect width="32" height="32" rx="7" fill="#e5146f" />
-        <path d="M10 7h8a6.5 6.5 0 0 1 0 13h-4v5h-4zM14 11v5h4a2.5 2.5 0 0 0 0-5z" fill="#fff" fillRule="evenodd" />
-      </svg>
-      PayGame
+    <span className="inline-flex items-center gap-2.5 font-heading text-lg font-bold tracking-tight">
+      <span className="grid size-8 place-items-center rounded-lg bg-ink text-accent">
+        <Zap className="size-4" aria-hidden />
+      </span>
+      <span>Pay<span className="text-accent">Game</span></span>
     </span>
   );
 }
