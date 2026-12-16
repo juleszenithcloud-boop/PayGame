@@ -23,8 +23,9 @@
     --muted-foreground: 270 10% 38%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 45 29% 97%;
-    --border: 270 12% 84%;
-    --input: 270 12% 84%;
+    /* #E5E2DC */
+    --border: 40 15% 88%;
+    --input: 40 13% 84%;
     --ring: 224 76% 48%;
     --radius: 0.5rem;
   }

@@ -19,6 +19,7 @@ const config: Config = {
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
       },
+      boxShadow: { xs: "0 1px 2px 0 rgb(42 30 54 / 0.05)", sm: "0 1px 3px 0 rgb(42 30 54 / 0.07), 0 1px 2px -1px rgb(42 30 54 / 0.05)" },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
       fontFamily: {
         heading: ["var(--font-heading)", "system-ui", "sans-serif"],
