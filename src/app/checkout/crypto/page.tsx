@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { ArrowRight, Bitcoin } from "lucide-react";
+import { StatusPage } from "@/components/status-page";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { formatPrice } from "@/components/shop/format";
 import { db } from "@/lib/db";
 import { cryptoAddresses } from "@/lib/providers/crypto";
@@ -9,38 +13,42 @@ export default async function CryptoCheckoutPage({ searchParams }: { searchParam
   const { order: id } = await searchParams;
   const order = id ? await db.order.findFirst({ where: { id, gateway: "CRYPTO" } }) : null;
 
+  const pending = order?.status === "PENDING";
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-16">
-      <p className="font-mono text-sm uppercase tracking-widest text-secondary">Paiement crypto</p>
-      {!order ? (
-        <h1 className="font-heading text-3xl font-bold text-accent">Commande introuvable</h1>
-      ) : order.status !== "PENDING" ? (
-        <h1 className="font-heading text-3xl font-bold text-accent">Cette commande est déjà réglée</h1>
-      ) : (
+    <StatusPage
+      icon={Bitcoin}
+      tone={pending ? "warning" : "primary"}
+      eyebrow="Paiement crypto"
+      title={!order ? "Commande introuvable" : pending ? formatPrice(order.totalCents, order.currency) : "Cette commande est déjà réglée"}
+      description={pending ? "Envoyez le montant à l'une des adresses ci-dessous." : undefined}
+    >
+      {order && pending && (
         <>
-          <h1 className="font-heading text-4xl font-bold text-accent">{formatPrice(order.totalCents, order.currency)}</h1>
-          <p className="border-l-4 border-secondary pl-4 text-sm">
-            Indiquez la référence <code className="font-mono font-semibold">{order.id}</code> au vendeur avec le hash de votre
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Indiquez la référence <code className="break-all font-mono font-semibold">{order.id}</code> au vendeur avec le hash de votre
             transaction. La livraison démarre une fois le paiement confirmé.
           </p>
           <ul className="space-y-3">
             {cryptoAddresses().map((a) => (
-              <li key={a.asset} className="rounded-lg border border-border bg-card p-4">
-                <p className="font-heading font-semibold text-primary">
-                  {a.asset}
-                  {a.rate && <span className="ml-2 font-mono text-sm text-foreground">≈ {(order.totalCents / 100 / a.rate).toFixed(a.asset === "LTC" ? 6 : 2)}</span>}
-                </p>
-                <code className="block break-all font-mono text-sm">{a.address}</code>
+              <li key={a.asset}>
+                <Card className="p-4">
+                  <p className="flex items-center justify-between font-heading font-bold text-accent">
+                    {a.asset}
+                    {a.rate && <span className="font-mono text-sm text-primary">≈ {(order.totalCents / 100 / a.rate).toFixed(a.asset === "LTC" ? 6 : 2)}</span>}
+                  </p>
+                  <code className="mt-1 block break-all font-mono text-xs">{a.address}</code>
+                </Card>
               </li>
             ))}
           </ul>
         </>
       )}
       {order && (
-        <Link href={`/checkout/success?order=${order.id}`} className="w-fit rounded-md bg-primary px-5 py-2.5 font-heading text-sm font-semibold text-primary-foreground hover:bg-accent">
-          Suivre ma commande
-        </Link>
+        <Button asChild>
+          <Link href={`/checkout/success?order=${order.id}`}>Suivre ma commande <ArrowRight /></Link>
+        </Button>
       )}
-    </main>
+    </StatusPage>
   );
 }

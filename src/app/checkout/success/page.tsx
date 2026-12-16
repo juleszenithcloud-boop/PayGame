@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { ArrowLeft, Link2, PartyPopper, SearchX } from "lucide-react";
 import { OrderTracker } from "@/components/order-tracker";
+import { StatusPage } from "@/components/status-page";
+import { Button } from "@/components/ui/button";
 import { getPublicOrder } from "@/lib/order-status";
 
 export const dynamic = "force-dynamic";
@@ -9,23 +12,24 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   const order = id ? await getPublicOrder(id) : null;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 px-6 py-16">
-      <p className="font-mono text-sm uppercase tracking-widest text-primary">Retour de paiement</p>
-      <h1 className="font-heading text-4xl font-bold text-accent">Merci pour votre achat</h1>
-      {order ? (
-        <OrderTracker initial={order} />
-      ) : (
-        <p className="rounded-lg border border-border bg-card p-6 text-muted-foreground">Commande introuvable. Vérifiez le lien reçu après le paiement.</p>
-      )}
-      <p className="border-l-4 border-secondary pl-4 text-sm">
-        La livraison en jeu démarre après la confirmation du paiement : le serveur récupère votre commande puis confirme son exécution.
-      </p>
-      <div className="flex flex-wrap items-center gap-4">
-        <Link href="/" className="rounded-md bg-accent px-5 py-2.5 font-heading text-sm font-semibold text-accent-foreground hover:bg-primary">
-          Retour à la boutique
-        </Link>
-        {order && <Link href={`/order/${order.id}`} className="text-sm underline">Lien de suivi permanent</Link>}
+    <StatusPage
+      icon={order ? PartyPopper : SearchX}
+      tone={order ? "success" : "warning"}
+      eyebrow="Retour de paiement"
+      title={order ? "Merci pour votre achat" : "Commande introuvable"}
+      description={order ? "La livraison en jeu démarre après la confirmation du paiement." : "Vérifiez le lien reçu après le paiement."}
+    >
+      {order && <OrderTracker initial={order} />}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Button variant="outline" asChild className={order ? "" : "sm:col-span-2"}>
+          <Link href="/"><ArrowLeft /> Retour à la boutique</Link>
+        </Button>
+        {order && (
+          <Button asChild>
+            <Link href={`/order/${order.id}`}><Link2 /> Lien de suivi permanent</Link>
+          </Button>
+        )}
       </div>
-    </main>
+    </StatusPage>
   );
 }
