@@ -45,6 +45,9 @@ export function CartPanel({
   const [creatorCode, setCreatorCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [isGift, setIsGift] = useState(false);
+  const [giftName, setGiftName] = useState("");
+  const [giftId, setGiftId] = useState("");
   const [method, setMethod] = useState(gateways[0] ?? "WALLET");
   const [walletToken, setWalletToken] = useState("");
   const [balance, setBalance] = useState<{ cents: number; currency: string } | null>(null);
@@ -74,6 +77,7 @@ export function CartPanel({
   // Le wallet ne paie ni abonnement ni recharge.
   const walletAllowed = !items.some((i) => i.pkg.type !== "ONE_TIME");
   const methods = [...gateways, ...(walletAllowed ? ["WALLET"] : [])];
+  const giftable = !items.some((i) => i.pkg.type === "WALLET_TOPUP");
   const selected = methods.includes(method) ? method : (methods[0] ?? "");
 
   // La clé d'idempotence change dès que le contenu de la commande change :
@@ -88,7 +92,7 @@ export function CartPanel({
     if (loading || items.length === 0 || !selected) return;
     setErrors([]);
 
-    const body = buildCheckoutBody({ storeId, items, username, idKind, playerId, couponCode, creatorCode, gateway: selected, walletToken });
+    const body = buildCheckoutBody({ storeId, items, username, idKind, playerId, couponCode, creatorCode, gateway: selected, walletToken, gift: isGift && giftable ? { username: giftName, playerId: giftId } : undefined });
     const attempt = resolveIdempotencyKey(lastAttempt.current, body);
     lastAttempt.current = attempt;
 
@@ -192,6 +196,21 @@ export function CartPanel({
             className={`${inputClass} font-mono`}
           />
         </div>
+        {giftable && (
+          <div className="rounded-md border border-dashed border-secondary p-3">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
+              Offrir à un autre joueur
+            </label>
+            {isGift && (
+              <div className="mt-3 space-y-2">
+                <input aria-label="Pseudo du destinataire" required maxLength={32} value={giftName} onChange={(e) => setGiftName(e.target.value)} placeholder="Pseudo du destinataire" className={inputClass} />
+                <input aria-label="Identifiant du destinataire" required value={giftId} onChange={(e) => setGiftId(e.target.value)} placeholder={ID_FIELDS[idKind].placeholder} className={`${inputClass} font-mono`} />
+                <p className="text-xs text-muted-foreground">Même type d'identifiant que le vôtre. La livraison ira à ce joueur.</p>
+              </div>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label htmlFor="coupon" className="mb-1 block text-xs font-medium">Code promo</label>
