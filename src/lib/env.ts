@@ -24,6 +24,9 @@ const schema = z.object({
   CRON_SECRET: z.string().min(16).optional(),
   // Marge après la fin de période avant révocation (le renouvellement Stripe arrive avec du retard).
   SUBSCRIPTION_GRACE_SECONDS: z.coerce.number().int().min(0).default(259_200),
+  // Requêtes par minute et par IP (0 = désactivé).
+  RATE_LIMIT_CHECKOUT: z.coerce.number().int().min(0).default(20),
+  RATE_LIMIT_API: z.coerce.number().int().min(0).default(120),
   DELIVERY_LOCK_SECONDS: z.coerce.number().int().positive().default(120),
   DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
