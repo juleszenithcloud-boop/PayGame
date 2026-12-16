@@ -7,6 +7,11 @@ const db = new PrismaClient();
 const TEST_API_KEY = "pgk_paygame-dev-test-key-0000000000000000";
 
 async function main() {
+  // Les données de démonstration ne sont jamais créées par défaut : seulement sur demande explicite.
+  if (process.env.PAYGAME_DEMO !== "1") {
+    console.log("Seed ignoré : aucune donnée de démonstration créée. Pour en créer, relancez avec PAYGAME_DEMO=1.");
+    return;
+  }
   const user = await db.user.upsert({
     where: { email: "demo@paygame.local" },
     update: {},

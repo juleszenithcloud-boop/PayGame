@@ -81,7 +81,7 @@ L'application démarre sur http://localhost:3000 et synchronise le schéma (`pri
 npm install
 docker compose up -d db      # PostgreSQL seul
 npx prisma db push           # crée les tables
-npm run db:seed              # données de test (rejouable)
+PAYGAME_DEMO=1 npm run db:seed   # données de démonstration, uniquement sur demande
 npm run dev
 ```
 
