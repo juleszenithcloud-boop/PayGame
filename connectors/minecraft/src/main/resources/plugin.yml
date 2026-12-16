@@ -1,0 +1,5 @@
+name: PayGame
+version: '1.0.0'
+main: dev.paygame.connector.PayGamePlugin
+api-version: '1.20'
+description: Connecteur de livraison PayGame

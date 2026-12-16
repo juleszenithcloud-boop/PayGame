@@ -1,0 +1,10 @@
+# URL de la boutique, sans "/" final.
+base-url: "https://boutique.example.com"
+# Clé du serveur (admin PayGame > Serveurs). SECRÈTE.
+api-key: ""
+poll-interval-seconds: 10
+limit: 20
+# Débuts de commandes autorisés, ex. ["lp ", "give "]. Vide = tout.
+allowed-prefixes: []
+# Autorise les commandes préfixées "player:" (exécutées avec les permissions du joueur).
+allow-player-commands: true
