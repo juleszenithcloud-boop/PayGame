@@ -1,143 +1,113 @@
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, BadgeCheck, Download, Euro, Receipt, Truck } from "lucide-react";
+import { ActivityPanel } from "@/components/admin/activity-panel";
+import { ORDER_INCLUDE, OrdersTable } from "@/components/admin/orders-table";
 import { StoreSetup } from "@/components/admin/store-setup";
-import { RetryButton } from "@/components/admin/retry-button";
-import { CryptoConfirmForm, WalletRefundButton } from "@/components/admin/order-actions";
-import { STATUS_STYLE, btnGhost, btnPrimary, card, input, label, sectionTitle } from "@/components/admin/ui";
-import { ORDER_STATUSES, orderWhere } from "@/lib/admin-orders";
-import { requireAdminPage } from "@/lib/admin-auth";
-import { getAdminStore } from "@/lib/admin-api";
-import { db } from "@/lib/db";
 import { formatPrice } from "@/components/shop/format";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, PageHeader, StatCard } from "@/components/ui/page";
+import { getAdminStore } from "@/lib/admin-api";
+import { requireAdminPage } from "@/lib/admin-auth";
+import { db } from "@/lib/db";
 
-function Badge({ status }: { status: string }) {
-  return <span className={`rounded-sm px-2 py-0.5 font-mono text-xs ${STATUS_STYLE[status] ?? "bg-muted"}`}>{status}</span>;
-}
+const PAID = ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"] as const;
 
-const fmt = (d: Date | null) => (d ? d.toLocaleString("fr-FR") : "—");
-
-export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+export default async function AdminOverviewPage() {
   await requireAdminPage();
-  const filters = await searchParams;
-  const filtered = !!(filters.status || filters.q);
   const store = await getAdminStore();
   if (!store) return <StoreSetup />;
 
-  const [orders, byStatus, failedJobs] = await Promise.all([
-    db.order.findMany({
-      where: orderWhere(store.id, filters),
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      include: { recipient: true, player: true, items: true, jobs: { include: { server: true }, orderBy: { createdAt: "asc" } } },
-    }),
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const fortnight = new Date();
+  fortnight.setHours(0, 0, 0, 0);
+  fortnight.setDate(fortnight.getDate() - 13);
+  const [orders, byStatus, jobs, week, recentPaid, failedJobs] = await Promise.all([
+    db.order.findMany({ where: { storeId: store.id }, orderBy: { createdAt: "desc" }, take: 12, include: ORDER_INCLUDE }),
     db.order.groupBy({ by: ["status", "gateway"], where: { storeId: store.id }, _count: true, _sum: { totalCents: true } }),
-    db.deliveryJob.count({ where: { status: "FAILED", order: { storeId: store.id } } }),
+    db.deliveryJob.groupBy({ by: ["status"], where: { order: { storeId: store.id } }, _count: true }),
+    // Les achats au wallet sont exclus : l'argent a déjà été compté à la recharge.
+    db.order.aggregate({
+      where: { storeId: store.id, status: { in: [...PAID] }, gateway: { not: "WALLET" }, createdAt: { gte: since } },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
+    db.order.findMany({
+      where: { storeId: store.id, status: { in: [...PAID] }, gateway: { not: "WALLET" }, createdAt: { gte: fortnight } },
+      select: { createdAt: true, totalCents: true },
+    }),
+    db.deliveryJob.findMany({
+      where: { status: "FAILED", order: { storeId: store.id } },
+      take: 4,
+      orderBy: { createdAt: "desc" },
+      include: { server: true, order: { include: { player: true } } },
+    }),
   ]);
 
-  const count = (s: string) => byStatus.filter((b) => b.status === s).reduce((n, b) => n + b._count, 0);
+  const count = (...s: string[]) => byStatus.filter((b) => s.includes(b.status)).reduce((n, b) => n + b._count, 0);
+  const jobCount = (...s: string[]) => jobs.filter((j) => s.includes(j.status)).reduce((n, j) => n + j._count, 0);
   const revenue = byStatus
-    // Les achats au wallet sont exclus : l'argent a déjà été compté à la recharge.
-    .filter((b) => b.gateway !== "WALLET" && ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"].includes(b.status))
+    .filter((b) => b.gateway !== "WALLET" && (PAID as readonly string[]).includes(b.status))
     .reduce((sum, b) => sum + (b._sum.totalCents ?? 0), 0);
+  const failed = jobCount("FAILED");
+  const disputed = count("DISPUTED");
 
-  const stats = [
-    { label: "Chiffre d'affaires", value: formatPrice(revenue, store.currency) },
-    { label: "Commandes payées", value: String(count("PAID") + count("DELIVERED") + count("PARTIALLY_DELIVERED")) },
-    { label: "En attente", value: String(count("PENDING")) },
-    { label: "Litiges", value: String(count("DISPUTED")) },
-    { label: "Livraisons en échec", value: String(failedJobs), alert: failedJobs > 0 },
+  const dayLabel = (d: Date) => d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(fortnight);
+    date.setDate(date.getDate() + i);
+    const label = dayLabel(date);
+    return { label, cents: recentPaid.filter((o) => dayLabel(o.createdAt) === label).reduce((n, o) => n + o.totalCents, 0) };
+  });
+  const payments = (
+    [["STRIPE", "Carte (Stripe)", "bg-primary"], ["PAYPAL", "PayPal", "bg-secondary"], ["CRYPTO", "Crypto", "bg-accent"], ["WALLET", "Wallet", "bg-emerald-600"]] as const
+  )
+    .map(([g, label, color]) => ({ label, color, value: byStatus.filter((b) => b.gateway === g && (PAID as readonly string[]).includes(b.status)).reduce((n, b) => n + b._count, 0) }))
+    .filter((s) => s.value > 0);
+  const deliveries = [
+    { label: "Livrées", color: "bg-emerald-600", value: jobCount("DELIVERED") },
+    { label: "En attente", color: "bg-secondary", value: jobCount("QUEUED", "IN_PROGRESS") },
+    { label: "En échec", color: "bg-red-600", value: failed },
   ];
 
   return (
-    <div className="space-y-8">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-secondary">{store.slug}</p>
-        <h1 className="font-heading text-3xl font-bold text-accent">{store.name}</h1>
+    <>
+      <PageHeader title="Vue d'ensemble" description={`L'activité de ${store.name} en un coup d'œil.`}>
+        <Button variant="outline" asChild>
+          <a href="/api/admin/export/orders" download><Download /> Exporter</a>
+        </Button>
+      </PageHeader>
+
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatCard icon={Euro} label="Revenu total" value={formatPrice(revenue, store.currency)} hint={`+${formatPrice(week._sum.totalCents ?? 0, store.currency)} sur 7 jours`} />
+        <StatCard icon={BadgeCheck} tone="success" label="Commandes payées" value={String(count(...PAID))} hint={`${week._count} sur 7 jours · ${count("PENDING")} en attente`} />
+        <StatCard icon={Truck} tone="warning" label="Livraisons en attente" value={String(jobCount("QUEUED", "IN_PROGRESS"))} hint={failed ? `${failed} en échec, à relancer` : "Aucun échec"} />
+        <StatCard icon={AlertTriangle} tone="plum" label="Litiges" value={String(disputed)} hint={`${count("REFUNDED")} remboursement(s)`} />
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+        <Card className="min-w-0 overflow-hidden xl:col-span-8">
+          <CardHeader className="flex-row items-center justify-between pb-4">
+            <CardTitle><Receipt /> Dernières commandes</CardTitle>
+            <Button variant="link" size="sm" asChild>
+              <Link href="/admin/orders">Tout voir <ArrowRight /></Link>
+            </Button>
+          </CardHeader>
+          {orders.length === 0 ? (
+            <EmptyState icon={Receipt} title="Aucune commande" description="Les achats de vos joueurs apparaîtront ici dès le premier paiement." />
+          ) : (
+            <OrdersTable orders={orders} />
+          )}
+        </Card>
+        <ActivityPanel
+          days={days}
+          currency={store.currency}
+          payments={payments}
+          deliveries={deliveries}
+          failedTotal={failed}
+          failed={failedJobs.map((j) => ({ id: j.id, player: j.order.player.username, server: j.server.name }))}
+        />
       </div>
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {stats.map((s) => (
-          <div key={s.label} className={`${card} ${s.alert ? "border-destructive" : ""}`}>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className={`mt-1 font-mono text-xl font-semibold ${s.alert ? "text-destructive" : ""}`}>{s.value}</p>
-          </div>
-        ))}
-      </section>
-
-      <section>
-        <h2 className={sectionTitle}>{filtered ? `Résultats (${orders.length}${orders.length === 50 ? "+" : ""})` : "Dernières commandes"}</h2>
-        <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
-          <div className="min-w-56 flex-1">
-            <label htmlFor="q" className={label}>Joueur, identifiant ou n° de commande</label>
-            <input id="q" name="q" defaultValue={filters.q} className={input} />
-          </div>
-          <div>
-            <label htmlFor="status" className={label}>Statut</label>
-            <select id="status" name="status" defaultValue={filters.status ?? ""} className={input}>
-              <option value="">Tous</option>
-              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-          <button type="submit" className={btnPrimary}>Filtrer</button>
-          {filtered && <a href="/admin" className="pb-2 text-sm underline">Réinitialiser</a>}
-          <a href={`/api/admin/export/orders?${new URLSearchParams({ q: filters.q ?? "", status: filters.status ?? "" })}`} className={btnGhost} download>
-            Export CSV
-          </a>
-        </form>
-        {orders.length === 0 ? (
-          <p className="rounded-md bg-muted px-4 py-6 text-center text-sm text-muted-foreground">{filtered ? "Aucune commande ne correspond." : "Aucune commande pour le moment."}</p>
-        ) : (
-          <div className="space-y-3">
-            {orders.map((o) => (
-              <details key={o.id} className="rounded-lg border border-border bg-card">
-                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span className="flex items-center gap-3">
-                    <Badge status={o.status} />
-                    <span className="font-heading font-semibold">{o.player.username}</span>
-                    {o.recipient && <span className="text-xs text-secondary">→ offert à {o.recipient.username}</span>}
-                    <span className="font-mono text-xs text-muted-foreground">{o.id}</span>
-                  </span>
-                  <span className="flex items-center gap-4 text-sm">
-                    <span className="text-xs text-muted-foreground">{fmt(o.createdAt)}</span>
-                    <span className="font-mono font-semibold">{formatPrice(o.totalCents, o.currency)}</span>
-                  </span>
-                </summary>
-                <div className="space-y-4 border-t border-border px-5 py-4 text-sm">
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {o.player.steamId64 ?? o.player.license ?? o.player.uuid} · {o.gateway} · {o.ipAddress ?? "IP inconnue"}
-                    {o.customerEmail && ` · ${o.customerEmail}`}
-                  </p>
-                  <p>{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
-                  {o.gateway === "WALLET" && ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"].includes(o.status) && <WalletRefundButton orderId={o.id} />}
-                  {o.gateway === "CRYPTO" && o.status === "PENDING" && <CryptoConfirmForm orderId={o.id} />}
-                  {o.jobs.length === 0 ? (
-                    <p className="text-muted-foreground">Aucun job de livraison.</p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead className="text-muted-foreground">
-                          <tr><th className="py-1 pr-3">Statut</th><th className="pr-3">Serveur</th><th className="pr-3">Commande</th><th className="pr-3">Tent.</th><th className="pr-3">Livré</th><th className="pr-3">Log</th><th /></tr>
-                        </thead>
-                        <tbody className="divide-y divide-border align-top">
-                          {o.jobs.map((j) => (
-                            <tr key={j.id}>
-                              <td className="py-2 pr-3"><Badge status={j.status} /></td>
-                              <td className="pr-3">{j.server.name}</td>
-                              <td className="pr-3 font-mono">{j.trigger} · {j.command}</td>
-                              <td className="pr-3 font-mono">{j.attempts}</td>
-                              <td className="pr-3">{fmt(j.deliveredAt)}</td>
-                              <td className="max-w-xs whitespace-pre-wrap break-words pr-3 font-mono">{j.executionLog ?? "—"}</td>
-                              <td className="text-right">{j.status === "FAILED" && <RetryButton jobId={j.id} />}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </details>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+    </>
   );
 }
