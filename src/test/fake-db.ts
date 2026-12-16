@@ -4,9 +4,9 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
-type Model = "order" | "orderItem" | "player" | "package" | "packageCommand" | "packageServer" | "gameServer" | "deliveryJob" | "coupon" | "subscription" | "store" | "creatorCode" | "creatorCommission" | "walletTransaction";
+type Model = "order" | "orderItem" | "player" | "package" | "packageCommand" | "packageServer" | "gameServer" | "deliveryJob" | "coupon" | "subscription" | "store" | "creatorCode" | "creatorCommission" | "walletTransaction" | "webhookEndpoint" | "webhookDelivery" | "webhookAttempt" | "apiKey";
 
-const MODELS: Model[] = ["order", "orderItem", "player", "package", "packageCommand", "packageServer", "gameServer", "deliveryJob", "coupon", "subscription", "store", "creatorCode", "creatorCommission", "walletTransaction"];
+const MODELS: Model[] = ["order", "orderItem", "player", "package", "packageCommand", "packageServer", "gameServer", "deliveryJob", "coupon", "subscription", "store", "creatorCode", "creatorCommission", "walletTransaction", "webhookEndpoint", "webhookDelivery", "webhookAttempt", "apiKey"];
 
 // Relations : `one` = clé étrangère sur la ligne ; `many` = clé étrangère sur les enfants.
 const RELATIONS: Record<string, Record<string, { model: Model; fk: string; many?: boolean }>> = {
@@ -15,6 +15,7 @@ const RELATIONS: Record<string, Record<string, { model: Model; fk: string; many?
   orderItem: { package: { model: "package", fk: "packageId" } },
   package: { commands: { model: "packageCommand", fk: "packageId", many: true }, servers: { model: "packageServer", fk: "packageId", many: true } },
   subscription: { player: { model: "player", fk: "playerId" } },
+  webhookDelivery: { endpoint: { model: "webhookEndpoint", fk: "endpointId" } },
 };
 
 let seq = 0;
@@ -28,6 +29,7 @@ const DEFAULTS: Partial<Record<Model, () => Row>> = {
     status: "QUEUED", attempts: 0, availableAt: new Date(), lockedAt: null, deliveredAt: null,
     executionLog: null, requireOnline: false, packageCommandId: null, trigger: "PURCHASE", createdAt: new Date(),
   }),
+  webhookDelivery: () => ({ status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lockedAt: null, deliveredAt: null }),
   creatorCommission: () => ({ status: "EARNED", reversedAt: null }),
   subscription: () => ({ status: "ACTIVE", cancelAtPeriodEnd: false, createdAt: new Date() }),
 };
@@ -85,6 +87,7 @@ class FakeDb {
           case "gte": return val != null && cmp(val, arg) >= 0;
           case "not": return !eq(val, arg);
           case "equals": return eq(val, arg);
+          case "has": return Array.isArray(val) && val.includes(arg);
           default: throw new Error(`fake-db: opérateur non supporté « ${op} »`);
         }
       });
@@ -199,6 +202,10 @@ class FakeDb {
   creatorCode = this.delegate("creatorCode");
   creatorCommission = this.delegate("creatorCommission");
   walletTransaction = this.delegate("walletTransaction");
+  webhookEndpoint = this.delegate("webhookEndpoint");
+  webhookDelivery = this.delegate("webhookDelivery");
+  webhookAttempt = this.delegate("webhookAttempt");
+  apiKey = this.delegate("apiKey");
 }
 
 export const fakeDb = new FakeDb();

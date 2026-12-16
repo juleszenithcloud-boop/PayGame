@@ -3,6 +3,7 @@ import { db } from "../db";
 import { env } from "../env";
 import { ApiError } from "../http";
 import { recordCommission } from "./commissions";
+import { emitOrderEvent } from "./webhooks-out";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -157,6 +158,8 @@ export async function markOrderPaid(
 
   // Rien à livrer en jeu (ex. recharge wallet seule) : commande terminée.
   if (jobCount === 0) await tx.order.update({ where: { id: order.id }, data: { status: "DELIVERED" } });
+  await emitOrderEvent(tx, "order.paid", order.id);
+  if (jobCount === 0) await emitOrderEvent(tx, "order.delivered", order.id);
   return true;
 }
 
@@ -219,6 +222,7 @@ export async function refundOrder(tx: Tx, orderId: string): Promise<boolean> {
     where: { orderId: order.id, status: { in: ["ACTIVE", "PAST_DUE"] } },
     data: { status: "CANCELED", expiresAt: new Date() },
   });
+  await emitOrderEvent(tx, "order.refunded", order.id);
   return true;
 }
 
@@ -335,7 +339,8 @@ export async function ackJob(
     const current = await db.deliveryJob.findUniqueOrThrow({ where: { id: job.id } });
     return { status: current.status };
   }
-  await refreshOrderStatus(job.orderId);
+  // Statut et événement sortant dans la même transaction.
+  await db.$transaction((tx) => refreshOrderStatus(job.orderId, tx));
   return { status };
 }
 
@@ -352,8 +357,9 @@ export async function refreshOrderStatus(orderId: string, client: Tx = db): Prom
 
   const next = n("FAILED") === 0 ? "DELIVERED" : n("DELIVERED") > 0 ? "PARTIALLY_DELIVERED" : null;
   if (!next) return;
-  await client.order.updateMany({
+  const changed = await client.order.updateMany({
     where: { id: orderId, status: { in: ["PAID", "PARTIALLY_DELIVERED"] } },
     data: { status: next },
   });
+  if (changed.count && next === "DELIVERED") await emitOrderEvent(client, "order.delivered", orderId);
 }
