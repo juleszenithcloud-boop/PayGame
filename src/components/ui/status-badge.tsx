@@ -17,7 +17,7 @@ export function StatusBadge({ status }: { status: string }) {
   const [label, variant] = STATUS[status] ?? [status, "neutral" as const];
   return (
     <Badge variant={variant} title={status}>
-      <span className="size-1.5 rounded-full bg-current" aria-hidden />
+      <span className="size-1.5 rounded-full bg-current shadow-[0_0_6px_currentColor]" aria-hidden />
       {label}
     </Badge>
   );

@@ -9,7 +9,7 @@ export function Tooltip({ label, children }: { label: string; children: React.Re
       <T.Root>
         <T.Trigger asChild>{children}</T.Trigger>
         <T.Portal>
-          <T.Content sideOffset={6} className="z-50 rounded-md bg-accent px-2.5 py-1.5 text-xs text-accent-foreground shadow-md">
+          <T.Content sideOffset={6} className="z-50 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground shadow-md">
             {label}
           </T.Content>
         </T.Portal>
