@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { addToCart, removeFromCart } from "./cart";
+import { PackageOpen, ShoppingBag, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/page";
+import { addToCart, cartTotal, removeFromCart } from "./cart";
 import { CartPanel } from "./cart-panel";
+import { formatPrice } from "./format";
 import { PackageCard } from "./package-card";
 import type { CartItem, CatalogStore } from "./types";
 
@@ -10,6 +14,8 @@ export function Shop({ store }: { store: CatalogStore }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [cartError, setCartError] = useState<string | null>(null);
 
+  const [cartOpen, setCartOpen] = useState(false);
+  const count = items.reduce((n, i) => n + i.quantity, 0);
   const categories = [...new Set(store.packages.map((p) => p.categoryName))];
 
   function add(pkgId: string) {
@@ -21,15 +27,20 @@ export function Shop({ store }: { store: CatalogStore }) {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-8 pb-20 lg:grid-cols-[1fr_23rem] lg:items-start lg:pb-0">
       <div className="space-y-10">
         {store.packages.length === 0 && (
-          <p className="rounded-md bg-muted px-4 py-6 text-muted-foreground">Cette boutique n'a aucun pack disponible pour le moment.</p>
+          <div className="rounded-xl border border-border bg-card">
+            <EmptyState icon={PackageOpen} title="Boutique vide" description="Cette boutique n'a aucun pack disponible pour le moment." />
+          </div>
         )}
         {categories.map((cat) => (
           <section key={cat}>
-            <h2 className="mb-4 border-b-2 border-primary pb-2 font-heading text-2xl font-bold text-accent">{cat}</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <h2 className="mb-4 flex items-center gap-3 font-heading text-xl font-bold text-accent">
+              {cat}
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {store.packages
                 .filter((p) => p.categoryName === cat)
                 .map((p) => (
@@ -40,21 +51,41 @@ export function Shop({ store }: { store: CatalogStore }) {
         ))}
       </div>
 
-      <CartPanel
-        storeId={store.id}
-        gateways={store.gateways}
-        items={items}
-        cartError={cartError}
-        onAdd={(i) => add(i.pkg.id)}
-        onRemove={(id) => {
-          setItems(removeFromCart(items, id));
-          setCartError(null);
-        }}
-        onClear={() => {
-          setItems([]);
-          setCartError(null);
-        }}
-      />
+      {/* Une seule instance : colonne fixe sur desktop, tiroir sur mobile (la saisie est conservée). */}
+      {cartOpen && <button type="button" aria-label="Fermer le panier" className="fixed inset-0 z-40 bg-accent/40 lg:hidden" onClick={() => setCartOpen(false)} />}
+      <div className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto" : "hidden"} lg:sticky lg:top-6 lg:z-auto lg:block lg:max-h-none lg:overflow-visible`}>
+        {cartOpen && (
+          <Button variant="outline" size="icon" aria-label="Fermer" className="absolute right-4 top-3 z-10 lg:hidden" onClick={() => setCartOpen(false)}>
+            <X />
+          </Button>
+        )}
+        <div className={cartOpen ? "[&_aside>div:first-child]:pr-16 lg:[&_aside>div:first-child]:pr-5" : ""}>
+        <CartPanel
+          storeId={store.id}
+          gateways={store.gateways}
+          items={items}
+          cartError={cartError}
+          onAdd={(i) => add(i.pkg.id)}
+          onRemove={(id) => {
+            setItems(removeFromCart(items, id));
+            setCartError(null);
+          }}
+          onClear={() => {
+            setItems([]);
+            setCartError(null);
+          }}
+        />
+        </div>
+      </div>
+
+      {!cartOpen && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card p-3 lg:hidden">
+          <Button size="lg" className="w-full justify-between" onClick={() => setCartOpen(true)}>
+            <span className="flex items-center gap-2"><ShoppingBag /> Panier ({count})</span>
+            <span className="font-mono">{formatPrice(cartTotal(items), store.currency)}</span>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
