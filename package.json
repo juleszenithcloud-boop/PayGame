@@ -12,7 +12,8 @@
     "db:seed": "prisma db seed",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:integration": "vitest run .integration.test.ts"
+    "test:integration": "vitest run .integration.test.ts",
+    "cron:expire": "tsx --env-file=.env scripts/expire-subscriptions.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",
