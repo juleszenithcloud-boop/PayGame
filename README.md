@@ -141,6 +141,45 @@ Vous pouvez aussi vous connecter avec `ADMIN_SECRET` seul. La session est un coo
 
 L'admin gère la boutique la plus ancienne ; si aucune n'existe, un formulaire de création s'affiche.
 
+## Plusieurs boutiques
+
+`MULTI_STORE=1` ouvre l'inscription : chaque compte crée sa boutique (`/?store=<slug>`) et ne voit que la sienne. La connexion par `ADMIN_SECRET` reste celle de l'opérateur et ouvre la boutique la plus ancienne.
+
+À savoir avant d'activer :
+
+- les clés Stripe, PayPal et les adresses crypto sont celles de l'installation : **l'argent de toutes les boutiques arrive sur vos comptes**, et les reversements sont à votre charge ;
+- les webhooks vers une adresse interne sont refusés (un DNS qui change entre la vérification et l'appel n'est pas couvert) ;
+- il n'y a ni validation d'e-mail, ni interface d'opérateur pour suspendre une boutique.
+
+## Front externe
+
+Pour héberger votre propre front, utilisez ces routes (CORS ouvert, sans cookie) :
+
+| Route | Rôle |
+| --- | --- |
+| `GET /api/public/stores/<slug>` | catalogue, moyens de paiement et apparence |
+| `POST /api/checkout` | crée la commande et renvoie `paymentUrl` |
+| `GET /api/orders/<id>` | suivi public d'une commande |
+| `POST /api/wallet/balance` | solde d'un joueur à partir de son jeton |
+
+```js
+const { store } = await (await fetch("https://paygame.example/api/public/stores/ma-boutique")).json();
+const res = await fetch("https://paygame.example/api/checkout", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    storeId: store.id,
+    items: [{ packageId: store.packages[0].id, quantity: 1 }],
+    player: { username: "Joueur", steamId64: "76561198000000000" },
+    gateway: store.gateways[0],
+    idempotencyKey: crypto.randomUUID(),
+  }),
+});
+location.href = (await res.json()).paymentUrl;
+```
+
+Après le paiement, le joueur revient sur les pages de retour de PayGame (`APP_URL`).
+
 ## Tester le paiement avec la Stripe CLI
 
 1. Renseignez `STRIPE_SECRET_KEY` (clé de test) dans `.env`.
