@@ -1,7 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { Eye, Gift } from "lucide-react";
 import { formatPrice } from "@/components/shop/format";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger, SheetContent } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
@@ -97,11 +96,11 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
         {orders.map((o) => (
           <TableRow key={o.id}>
             <TableCell>
-              <p className="text-base font-bold text-accent">{o.player.username}</p>
-              <p className="max-w-36 truncate text-sm font-medium text-foreground sm:max-w-60">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+              <p className="font-medium text-accent">{o.player.username}</p>
+              <p className="max-w-60 text-sm text-muted-foreground">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
               <span className="mt-1 inline-block sm:hidden"><StatusBadge status={o.status} /></span>
               {o.recipient && (
-                <p className="flex items-center gap-1 text-sm font-medium text-amber-300">
+                <p className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Gift className="size-3" aria-hidden /> pour {o.recipient.username}
                 </p>
               )}
@@ -111,10 +110,10 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
               <p className="mt-1 whitespace-nowrap font-mono text-xs text-muted-foreground">{fmt(o.createdAt)}</p>
             </TableCell>
             <TableCell className="hidden min-[1400px]:table-cell">
-              <p className="max-w-36 truncate text-sm font-medium text-accent">{[...new Set(o.jobs.map((j) => j.server.name))].join(", ") || "—"}</p>
-              <Badge variant={o.gateway === "PAYPAL" ? "warning" : o.gateway === "STRIPE" ? "default" : "plum"} className="mt-1">{GATEWAY[o.gateway]}</Badge>
+              <p className="max-w-44 text-sm">{[...new Set(o.jobs.map((j) => j.server.name))].join(", ") || "—"}</p>
+              <p className="text-xs text-muted-foreground">{GATEWAY[o.gateway]}</p>
             </TableCell>
-            <TableCell className="whitespace-nowrap text-right font-mono text-base font-bold text-accent">{formatPrice(o.totalCents, o.currency)}</TableCell>
+            <TableCell className="whitespace-nowrap text-right font-mono font-semibold text-accent">{formatPrice(o.totalCents, o.currency)}</TableCell>
             <TableCell>
               <div className="flex items-center justify-end gap-1">
               {o.jobs.filter((j) => j.status === "FAILED").slice(0, 1).map((j) => <RetryButton key={j.id} jobId={j.id} iconOnly />)}

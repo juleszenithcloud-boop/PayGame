@@ -47,9 +47,9 @@ export function Shop({ store }: { store: CatalogStore }) {
         )}
         {categories.map((cat) => (
           <section key={cat}>
-            <h2 className="mb-4 flex items-center gap-3 font-heading text-2xl font-extrabold text-accent">
+            <h2 className="mb-4 flex items-center gap-3 font-heading text-lg font-bold text-accent">
               {cat}
-              <span className="h-px flex-1 bg-gradient-to-r from-border to-transparent" aria-hidden />
+              <span className="h-px flex-1 bg-border" aria-hidden />
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {store.packages
@@ -64,7 +64,7 @@ export function Shop({ store }: { store: CatalogStore }) {
 
       {/* Une seule instance : colonne fixe sur desktop, tiroir sur mobile (la saisie est conservée). */}
       {cartOpen && <button type="button" aria-label="Fermer le panier" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setCartOpen(false)} />}
-      <div className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto" : "hidden"} lg:sticky lg:top-24" id="cart lg:z-auto lg:block lg:max-h-none lg:overflow-visible`}>
+      <div className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto" : "hidden"} lg:self-start" id="cart lg:z-auto lg:block lg:max-h-none lg:overflow-visible`}>
         {cartOpen && (
           <Button variant="outline" size="icon" aria-label="Fermer" className="absolute right-4 top-3 z-10 lg:hidden" onClick={() => setCartOpen(false)}>
             <X />
@@ -90,7 +90,7 @@ export function Shop({ store }: { store: CatalogStore }) {
       </div>
 
       {!cartOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar/90 p-3 backdrop-blur lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar p-3 lg:hidden">
           <Button size="lg" className="w-full justify-between" onClick={() => setCartOpen(true)}>
             <span className="flex items-center gap-2"><ShoppingBag /> Panier ({count})</span>
             <span className="font-mono">{formatPrice(cartTotal(items), store.currency)}</span>

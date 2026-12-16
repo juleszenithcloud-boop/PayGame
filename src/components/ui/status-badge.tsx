@@ -1,23 +1,25 @@
-import { Badge, type BadgeProps } from "./badge";
+import { Badge } from "./badge";
 
-const STATUS: Record<string, [string, BadgeProps["variant"]]> = {
-  PENDING: ["En attente", "warning"],
-  PAID: ["Payée", "success"],
-  DELIVERED: ["Livrée", "success"],
-  PARTIALLY_DELIVERED: ["Partielle", "warning"],
-  REFUNDED: ["Remboursée", "plum"],
-  DISPUTED: ["Litige", "danger"],
-  QUEUED: ["En file", "warning"],
-  SENDING: ["Envoi", "default"],
-  IN_PROGRESS: ["En cours", "default"],
-  FAILED: ["Échec", "danger"],
+const DOT = { ok: "bg-emerald-500", wait: "bg-secondary", run: "bg-primary", bad: "bg-red-500", off: "bg-muted-foreground" };
+
+const STATUS: Record<string, [string, keyof typeof DOT]> = {
+  PENDING: ["En attente", "wait"],
+  PAID: ["Payée", "ok"],
+  DELIVERED: ["Livrée", "ok"],
+  PARTIALLY_DELIVERED: ["Partielle", "wait"],
+  REFUNDED: ["Remboursée", "off"],
+  DISPUTED: ["Litige", "bad"],
+  QUEUED: ["En file", "wait"],
+  SENDING: ["Envoi", "run"],
+  IN_PROGRESS: ["En cours", "run"],
+  FAILED: ["Échec", "bad"],
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const [label, variant] = STATUS[status] ?? [status, "neutral" as const];
+  const [label, tone] = STATUS[status] ?? [status, "off" as const];
   return (
-    <Badge variant={variant} title={status}>
-      <span className="size-1.5 rounded-full bg-current shadow-[0_0_6px_currentColor]" aria-hidden />
+    <Badge variant="default" title={status}>
+      <span className={`size-1.5 rounded-full ${DOT[tone]}`} aria-hidden />
       {label}
     </Badge>
   );

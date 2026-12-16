@@ -133,7 +133,7 @@ export function CartPanel({
   };
 
   return (
-    <aside className="surface-glow rounded-2xl border border-border bg-card/90 backdrop-blur lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <aside className="rounded-lg border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-accent">
           <ShoppingBag className="size-5 text-primary" aria-hidden /> Panier
@@ -233,7 +233,7 @@ export function CartPanel({
                 return (
                   <label
                     key={m}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected === m ? "border-primary bg-primary/15 text-white shadow-glow" : "border-border hover:bg-muted"}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected === m ? "border-primary text-accent" : "border-border hover:bg-muted"}`}
                   >
                     <input type="radio" name="gateway" value={m} checked={selected === m} onChange={() => setMethod(m)} className="sr-only" />
                     <Icon className="size-4" aria-hidden />
@@ -258,10 +258,10 @@ export function CartPanel({
             </ul>
           )}
 
-          <div className="rounded-xl border border-border bg-black/30 p-4">
+          <div className="rounded-lg border border-border bg-background p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-semibold text-accent">Total estimé</span>
-              <span className="font-mono text-3xl font-bold text-accent">{formatPrice(total, currency)}</span>
+              <span className="font-mono text-2xl font-semibold text-accent">{formatPrice(total, currency)}</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Les remises éventuelles sont appliquées au moment du paiement.</p>
           </div>

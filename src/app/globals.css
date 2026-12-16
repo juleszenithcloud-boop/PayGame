@@ -5,50 +5,33 @@
 @layer base {
   :root {
     color-scheme: dark;
-    /* Nuit profonde, teintée prune */
-    --background: 262 30% 5%;
-    --foreground: 260 20% 92%;
-    --card: 260 24% 9%;
-    --card-foreground: 260 20% 92%;
-    --surface: 260 22% 12%;
-    --sidebar: 262 32% 6%;
-    /* Cobalt électrique */
-    --primary: 226 100% 62%;
+    /* Sombre neutre #0e1013 */
+    --background: 216 15% 6.5%;
+    --foreground: 220 14% 90%;
+    --card: 216 14% 9%;
+    --card-foreground: 220 14% 90%;
+    --surface: 216 12% 12%;
+    --sidebar: 216 15% 7.5%;
+    /* Bleu : seul accent */
+    --primary: 224 78% 54%;
     --primary-foreground: 0 0% 100%;
-    /* Ambre solaire */
-    --secondary: 38 95% 52%;
-    --secondary-foreground: 262 30% 6%;
-    /* Encre forte : titres et contrastes */
-    --accent: 260 30% 98%;
-    --accent-foreground: 262 30% 6%;
-    --violet: 268 90% 68%;
-    --muted: 260 18% 15%;
-    --muted-foreground: 258 12% 68%;
-    --destructive: 0 84% 62%;
+    /* Ambre #D97706, avec parcimonie */
+    --secondary: 32 95% 44%;
+    --secondary-foreground: 216 15% 6%;
+    --accent: 220 20% 96%;
+    --accent-foreground: 216 15% 8%;
+    --muted: 216 10% 14%;
+    --muted-foreground: 218 10% 64%;
+    --destructive: 0 70% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 260 18% 18%;
-    --input: 260 18% 22%;
-    --ring: 226 100% 62%;
-    --radius: 0.75rem;
+    --border: 216 10% 17%;
+    --input: 216 10% 22%;
+    --ring: 224 100% 65%;
+    --radius: 0.5rem;
   }
 
   * { @apply border-border; }
-  html { background: hsl(var(--background)); }
-  body {
-    @apply min-h-screen font-body text-foreground antialiased;
-    background:
-      radial-gradient(60rem 30rem at 85% -10%, hsl(226 100% 62% / 0.13), transparent 60%),
-      radial-gradient(40rem 25rem at -5% 30%, hsl(268 90% 60% / 0.08), transparent 60%),
-      hsl(var(--background));
-    background-attachment: fixed;
-  }
-  h1, h2, h3, h4 { @apply font-heading tracking-tight; }
+  body { @apply min-h-screen bg-background font-body text-foreground antialiased; }
+  h1, h2, h3, h4 { @apply font-heading; }
   code, kbd, samp { @apply font-mono; }
-  ::selection { background: hsl(var(--primary) / 0.4); }
-}
-
-@layer utilities {
-  /* Liseré lumineux en haut des surfaces. */
-  .surface-glow { box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 10px 30px -12px rgb(0 0 0 / 0.6); }
-  .text-gradient { @apply bg-gradient-to-r from-white via-blue-200 to-purple-300 bg-clip-text text-transparent; }
 }

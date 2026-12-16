@@ -32,8 +32,8 @@ function steps(order: PublicOrder): { label: string; icon: typeof Check; state: 
 }
 
 const DOT: Record<State, string> = {
-  done: "border-emerald-400 bg-emerald-500 text-white shadow-[0_0_18px_-2px_rgb(16_185_129/0.7)]",
-  current: "border-primary bg-primary/20 text-blue-200 shadow-glow",
+  done: "border-emerald-600 bg-emerald-600 text-white",
+  current: "border-primary text-blue-400",
   error: "border-red-500 bg-red-500/15 text-red-300",
   todo: "border-border bg-card text-muted-foreground",
 };
@@ -59,7 +59,7 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
         <StatusBadge status={order.status} />
         {live && (
-          <span className="flex items-center gap-1.5 text-xs font-medium text-secondary">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             <Loader2 className="size-3.5 animate-spin" aria-hidden /> Actualisation automatique
           </span>
         )}
@@ -102,10 +102,10 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
         </div>
       )}
 
-      <div className="rounded-b-2xl border-t border-border bg-black/30 p-5 text-sm">
+      <div className="rounded-b-lg border-t border-border bg-background p-5 text-sm">
         <p className="font-semibold text-accent">{order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
         {order.giftFor && (
-          <p className="mt-1 flex items-center gap-1.5 text-secondary">
+          <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
             <Gift className="size-4" aria-hidden /> Cadeau pour {order.giftFor}
           </p>
         )}

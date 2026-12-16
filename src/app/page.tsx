@@ -28,7 +28,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6">
-      <header className="sticky top-0 z-40 -mx-4 mb-8 border-b border-border bg-background/75 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6">
+      <header className="sticky top-0 z-40 -mx-4 mb-8 border-b border-border bg-background px-4 sm:-mx-6 sm:px-6">
         <div className="flex h-16 items-center justify-between gap-3">
           <Link href="/"><Logo /></Link>
           <div className="hidden md:block"><StorePicker current={ref} /></div>
@@ -40,32 +40,24 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
       </header>
 
-      <section className="relative mb-10 overflow-hidden rounded-3xl border border-border bg-card/60 px-6 py-10 surface-glow sm:px-10 sm:py-14">
-        <div aria-hidden className="absolute -right-20 -top-28 size-96 rounded-full bg-primary/30 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 right-48 size-72 rounded-full bg-violet/20 blur-3xl" />
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_right,hsl(0_0%_100%/0.03)_1px,transparent_1px),linear-gradient(to_bottom,hsl(0_0%_100%/0.03)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
-        <div className="relative">
-          <p className="inline-flex items-center gap-2 rounded-full border border-secondary/30 bg-secondary/10 px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-amber-300">
-            <span className="size-1.5 rounded-full bg-secondary shadow-glow-amber" /> Boutique officielle · 0 % de commission
-          </p>
-          <h1 className="text-gradient mt-4 font-heading text-4xl font-extrabold leading-none sm:text-6xl">{store ? store.name : "PayGame"}</h1>
-          <p className="mt-4 max-w-lg text-base text-muted-foreground">Soutenez le serveur et recevez vos avantages directement en jeu, en quelques secondes.</p>
-          <ul className="mt-6 flex flex-wrap gap-2 text-sm">
-            {[
-              [Zap, "Livraison automatique"],
-              [ShieldCheck, "Paiement sécurisé"],
-              [Gift, "Cadeaux entre joueurs"],
-            ].map(([Icon, text]) => {
-              const I = Icon as typeof Zap;
-              return (
-                <li key={text as string} className="flex items-center gap-2 rounded-lg border border-border bg-black/30 px-3 py-1.5 text-foreground">
-                  <I className="size-4 text-blue-300" aria-hidden /> {text as string}
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-6 md:hidden"><StorePicker current={ref} /></div>
-        </div>
+      <section className="mb-8 border-b border-border pb-8">
+        <h1 className="font-heading text-3xl font-bold text-accent">{store ? store.name : "PayGame"}</h1>
+        <p className="mt-2 max-w-lg text-muted-foreground">Soutenez le serveur et recevez vos avantages directement en jeu.</p>
+        <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          {[
+            [Zap, "Livraison automatique"],
+            [ShieldCheck, "Paiement sécurisé"],
+            [Gift, "Cadeaux entre joueurs"],
+          ].map(([Icon, text]) => {
+            const I = Icon as typeof Zap;
+            return (
+              <li key={text as string} className="flex items-center gap-2">
+                <I className="size-4" strokeWidth={1.5} aria-hidden /> {text as string}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-5 md:hidden"><StorePicker current={ref} /></div>
       </section>
 
       {failed ? (

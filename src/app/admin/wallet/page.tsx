@@ -27,7 +27,7 @@ export default async function AdminWalletPage() {
     <>
       <PageHeader title="Wallet Joueurs" description="Soldes prépayés et historique des mouvements." />
       <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard icon={Coins} tone="warning" label="Solde total détenu" value={money(total._sum.walletBalance ?? 0)} hint="Somme des soldes de tous les joueurs" />
+        <StatCard icon={Coins} label="Solde total détenu" value={money(total._sum.walletBalance ?? 0)} hint="Somme des soldes de tous les joueurs" />
         <StatCard icon={Users} label="Joueurs avec un solde" value={String(players.length)} hint="50 plus gros soldes affichés" />
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[2fr_3fr]">

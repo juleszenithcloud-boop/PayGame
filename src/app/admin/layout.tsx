@@ -12,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-screen">
       <AdminSidebar store={store ? { name: store.name, slug: store.slug } : null} />
-      <main className="px-4 py-6 sm:px-6 lg:ml-60 lg:px-8 lg:py-7">
+      <main className="px-4 py-6 sm:px-6 lg:ml-56 lg:px-8 lg:py-7">
         <div className="mx-auto w-full max-w-[1600px] space-y-6">
           <SectionTabs />
           {children}

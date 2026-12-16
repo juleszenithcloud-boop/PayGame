@@ -60,14 +60,14 @@ export default async function AdminOverviewPage() {
     return { label, cents: recentPaid.filter((o) => dayLabel(o.createdAt) === label).reduce((n, o) => n + o.totalCents, 0) };
   });
   const payments = (
-    [["STRIPE", "Carte (Stripe)", "bg-primary"], ["PAYPAL", "PayPal", "bg-secondary"], ["CRYPTO", "Crypto", "bg-violet"], ["WALLET", "Wallet", "bg-emerald-500"]] as const
+    [["STRIPE", "Carte (Stripe)"], ["PAYPAL", "PayPal"], ["CRYPTO", "Crypto"], ["WALLET", "Wallet"]] as const
   )
-    .map(([g, label, color]) => ({ label, color, value: byStatus.filter((b) => b.gateway === g && (PAID as readonly string[]).includes(b.status)).reduce((n, b) => n + b._count, 0) }))
+    .map(([g, label]) => ({ label, value: byStatus.filter((b) => b.gateway === g && (PAID as readonly string[]).includes(b.status)).reduce((n, b) => n + b._count, 0) }))
     .filter((s) => s.value > 0);
   const deliveries = [
-    { label: "Livrées", color: "bg-emerald-500", value: jobCount("DELIVERED") },
-    { label: "En attente", color: "bg-secondary", value: jobCount("QUEUED", "IN_PROGRESS") },
-    { label: "En échec", color: "bg-red-600", value: failed },
+    { label: "Livrées", value: jobCount("DELIVERED") },
+    { label: "En attente", value: jobCount("QUEUED", "IN_PROGRESS") },
+    { label: "En échec", value: failed },
   ];
 
   return (
@@ -80,9 +80,9 @@ export default async function AdminOverviewPage() {
 
       <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard icon={Euro} label="Revenu total" value={formatPrice(revenue, store.currency)} hint={`+${formatPrice(week._sum.totalCents ?? 0, store.currency)} sur 7 jours`} />
-        <StatCard icon={BadgeCheck} tone="success" label="Commandes payées" value={String(count(...PAID))} hint={`${week._count} sur 7 jours · ${count("PENDING")} en attente`} />
-        <StatCard icon={Truck} tone="warning" label="Livraisons en attente" value={String(jobCount("QUEUED", "IN_PROGRESS"))} hint={failed ? `${failed} en échec, à relancer` : "Aucun échec"} />
-        <StatCard icon={AlertTriangle} tone="plum" label="Litiges" value={String(disputed)} hint={`${count("REFUNDED")} remboursement(s)`} />
+        <StatCard icon={BadgeCheck} label="Commandes payées" value={String(count(...PAID))} hint={`${week._count} sur 7 jours · ${count("PENDING")} en attente`} />
+        <StatCard icon={Truck} label="Livraisons en attente" value={String(jobCount("QUEUED", "IN_PROGRESS"))} hint={failed ? `${failed} en échec, à relancer` : "Aucun échec"} />
+        <StatCard icon={AlertTriangle} label="Litiges" value={String(disputed)} hint={`${count("REFUNDED")} remboursement(s)`} />
       </section>
 
       <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
