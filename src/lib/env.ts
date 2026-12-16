@@ -5,6 +5,19 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   STRIPE_SECRET_KEY: z.string().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
+  // PayPal (optionnel)
+  PAYPAL_CLIENT_ID: z.string().optional(),
+  PAYPAL_CLIENT_SECRET: z.string().optional(),
+  PAYPAL_WEBHOOK_ID: z.string().optional(),
+  PAYPAL_ENV: z.enum(["sandbox", "live"]).default("sandbox"),
+  // Crypto (optionnel) : page d'un processeur externe OU adresses affichées par PayGame
+  CRYPTO_WEBHOOK_SECRET: z.string().optional(),
+  CRYPTO_CHECKOUT_URL: z.string().optional(),
+  CRYPTO_LTC_ADDRESS: z.string().optional(),
+  CRYPTO_USDC_ADDRESS: z.string().optional(),
+  // Prix d'une unité dans la devise de la boutique (ex. 80.5), pour afficher le montant à envoyer.
+  CRYPTO_LTC_RATE: z.string().optional(),
+  CRYPTO_USDC_RATE: z.string().optional(),
   API_KEY_PEPPER: z.string().min(32),
   ADMIN_SECRET: z.string().min(16),
   // Optionnel : sans lui, la route cron répond 503.
