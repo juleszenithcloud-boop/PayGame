@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PackageOpen, ShoppingBag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page";
@@ -16,6 +16,17 @@ export function Shop({ store }: { store: CatalogStore }) {
 
   const [cartOpen, setCartOpen] = useState(false);
   const count = items.reduce((n, i) => n + i.quantity, 0);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("paygame:cart-count", { detail: count }));
+  }, [count]);
+  useEffect(() => {
+    const open = () => {
+      if (window.matchMedia("(min-width: 1024px)").matches) document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      else setCartOpen(true);
+    };
+    window.addEventListener("paygame:open-cart", open);
+    return () => window.removeEventListener("paygame:open-cart", open);
+  }, []);
   const categories = [...new Set(store.packages.map((p) => p.categoryName))];
 
   function add(pkgId: string) {
@@ -36,9 +47,9 @@ export function Shop({ store }: { store: CatalogStore }) {
         )}
         {categories.map((cat) => (
           <section key={cat}>
-            <h2 className="mb-4 flex items-center gap-3 font-heading text-xl font-bold text-accent">
+            <h2 className="mb-4 flex items-center gap-3 font-heading text-2xl font-extrabold text-accent">
               {cat}
-              <span className="h-px flex-1 bg-border" aria-hidden />
+              <span className="h-px flex-1 bg-gradient-to-r from-border to-transparent" aria-hidden />
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
               {store.packages
@@ -52,8 +63,8 @@ export function Shop({ store }: { store: CatalogStore }) {
       </div>
 
       {/* Une seule instance : colonne fixe sur desktop, tiroir sur mobile (la saisie est conservée). */}
-      {cartOpen && <button type="button" aria-label="Fermer le panier" className="fixed inset-0 z-40 bg-accent/40 lg:hidden" onClick={() => setCartOpen(false)} />}
-      <div className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto" : "hidden"} lg:sticky lg:top-6 lg:z-auto lg:block lg:max-h-none lg:overflow-visible`}>
+      {cartOpen && <button type="button" aria-label="Fermer le panier" className="fixed inset-0 z-40 bg-black/70 lg:hidden" onClick={() => setCartOpen(false)} />}
+      <div className={`${cartOpen ? "fixed inset-x-0 bottom-0 z-50 max-h-[88vh] overflow-y-auto" : "hidden"} lg:sticky lg:top-24" id="cart lg:z-auto lg:block lg:max-h-none lg:overflow-visible`}>
         {cartOpen && (
           <Button variant="outline" size="icon" aria-label="Fermer" className="absolute right-4 top-3 z-10 lg:hidden" onClick={() => setCartOpen(false)}>
             <X />
@@ -79,7 +90,7 @@ export function Shop({ store }: { store: CatalogStore }) {
       </div>
 
       {!cartOpen && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card p-3 lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-sidebar/90 p-3 backdrop-blur lg:hidden">
           <Button size="lg" className="w-full justify-between" onClick={() => setCartOpen(true)}>
             <span className="flex items-center gap-2"><ShoppingBag /> Panier ({count})</span>
             <span className="font-mono">{formatPrice(cartTotal(items), store.currency)}</span>

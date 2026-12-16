@@ -133,7 +133,7 @@ export function CartPanel({
   };
 
   return (
-    <aside className="rounded-xl border border-border bg-card shadow-sm lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+    <aside className="surface-glow rounded-2xl border border-border bg-card/90 backdrop-blur lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-accent">
           <ShoppingBag className="size-5 text-primary" aria-hidden /> Panier
@@ -172,7 +172,7 @@ export function CartPanel({
         )}
 
         {cartError && (
-          <p role="alert" className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <p role="alert" className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-300">
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {cartError}
           </p>
         )}
@@ -192,7 +192,7 @@ export function CartPanel({
           </div>
 
           {giftable && (
-            <div className={`rounded-lg border p-3 transition-colors ${isGift ? "border-amber-300 bg-amber-50" : "border-border"}`}>
+            <div className={`rounded-lg border p-3 transition-colors ${isGift ? "border-amber-500/30 bg-amber-500/10" : "border-border"}`}>
               <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-accent">
                 <Checkbox checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />
                 <Gift className="size-4 text-secondary" aria-hidden /> Offrir à un autre joueur
@@ -201,7 +201,7 @@ export function CartPanel({
                 <div className="mt-3 space-y-2">
                   <Input aria-label="Pseudo du destinataire" required maxLength={32} value={giftName} onChange={(e) => setGiftName(e.target.value)} placeholder="Pseudo du destinataire" />
                   <Input aria-label="Identifiant du destinataire" required value={giftId} onChange={(e) => setGiftId(e.target.value)} placeholder={ID_FIELDS[idKind].placeholder} className="font-mono" />
-                  <p className="text-xs text-amber-900">Même type d'identifiant que le vôtre. La livraison ira à ce joueur.</p>
+                  <p className="text-xs text-amber-300">Même type d'identifiant que le vôtre. La livraison ira à ce joueur.</p>
                 </div>
               )}
             </div>
@@ -233,7 +233,7 @@ export function CartPanel({
                 return (
                   <label
                     key={m}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected === m ? "border-primary bg-blue-50 text-primary ring-1 ring-primary" : "border-border hover:bg-muted"}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${selected === m ? "border-primary bg-primary/15 text-white shadow-glow" : "border-border hover:bg-muted"}`}
                   >
                     <input type="radio" name="gateway" value={m} checked={selected === m} onChange={() => setMethod(m)} className="sr-only" />
                     <Icon className="size-4" aria-hidden />
@@ -253,15 +253,15 @@ export function CartPanel({
           )}
 
           {errors.length > 0 && (
-            <ul role="alert" className="space-y-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            <ul role="alert" className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
               {errors.map((m) => <li key={m}>{m}</li>)}
             </ul>
           )}
 
-          <div className="rounded-lg bg-background p-3">
+          <div className="rounded-xl border border-border bg-black/30 p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-semibold text-accent">Total estimé</span>
-              <span className="font-mono text-2xl font-semibold text-accent">{formatPrice(total, currency)}</span>
+              <span className="font-mono text-3xl font-bold text-accent">{formatPrice(total, currency)}</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Les remises éventuelles sont appliquées au moment du paiement.</p>
           </div>

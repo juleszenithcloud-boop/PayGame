@@ -11,7 +11,7 @@ export function StorePicker({ current }: { current?: string }) {
         <Store className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden />
         <Input id="store" name="store" defaultValue={current} placeholder="Changer de boutique" className="h-9 w-48 pl-9 font-mono text-xs sm:w-56" />
       </div>
-      <Button type="submit" size="icon" variant="accent" aria-label="Ouvrir la boutique"><ArrowRight /></Button>
+      <Button type="submit" size="icon" variant="outline" aria-label="Ouvrir la boutique"><ArrowRight /></Button>
     </form>
   );
 }
