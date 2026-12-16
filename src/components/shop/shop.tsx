@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { RememberShop } from "@/components/site/back-to-shop";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Button, Empty, btn, cx } from "@/components/ui/kit";
 import { addToCart, removeFromCart } from "./cart";
@@ -37,6 +38,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
 
   return (
     <div className="flex min-h-screen flex-col">
+      <RememberShop slug={store.slug} />
       <SiteHeader
         store={current}
         action={

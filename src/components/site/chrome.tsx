@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackToShop } from "./back-to-shop";
 import { Brand, Button, Input } from "@/components/ui/kit";
 
 /** En-tête public : marque, boutique, suivi de commande, action (panier). */
@@ -34,7 +35,8 @@ export function SiteFooter() {
         <div className="text-sm">
           <p className="mb-3 font-heading font-bold">Boutique</p>
           <ul className="space-y-2 text-dim">
-            <li><Link href="/" className="hover:text-ink">Catalogue</Link></li>
+            <li><BackToShop className="hover:text-ink">Catalogue</BackToShop></li>
+            <li><Link href="/" className="hover:text-ink">À propos de PayGame</Link></li>
           </ul>
         </div>
         <div className="text-sm">

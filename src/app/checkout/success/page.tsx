@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Frame } from "@/components/frame";
+import { BackToShop } from "@/components/site/back-to-shop";
 import { OrderTracker } from "@/components/order-tracker";
 import { btn } from "@/components/ui/kit";
 import { getPublicOrder } from "@/lib/order-status";
@@ -16,7 +17,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
       sub={order ? "La livraison démarre après la confirmation du paiement." : "Saisissez le numéro de commande dans la barre du haut."}
       actions={
         <>
-          <Link href="/" className={btn()}>Retour à la boutique</Link>
+          <BackToShop className={btn()} />
           {order && <Link href={`/order/${order.id}`} className={btn("solid")}>Lien de suivi permanent</Link>}
         </>
       }

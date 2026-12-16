@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { Frame } from "@/components/frame";
+import { BackToShop } from "@/components/site/back-to-shop";
 import { OrderTracker } from "@/components/order-tracker";
 import { btn } from "@/components/ui/kit";
 import { getPublicOrder } from "@/lib/order-status";
@@ -15,7 +15,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       eyebrow="Suivi de commande"
       title={order ? "Votre commande" : "Commande introuvable"}
       sub={order ? undefined : "Vérifiez le lien reçu après le paiement."}
-      actions={<Link href="/" className={btn()}>Retour à la boutique</Link>}
+      actions={<BackToShop className={btn()} />}
     >
       {order && <OrderTracker initial={order} />}
     </Frame>
