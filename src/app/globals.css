@@ -20,11 +20,11 @@
     --accent: 270 29% 16%;
     --accent-foreground: 45 29% 97%;
     --muted: 45 18% 92%;
-    --muted-foreground: 270 10% 38%;
+    --muted-foreground: 266 14% 30%;
     --destructive: 0 72% 45%;
     --destructive-foreground: 45 29% 97%;
-    /* #E5E2DC */
-    --border: 40 15% 88%;
+    /* #E2DDD5 */
+    --border: 37 18% 86%;
     --input: 40 13% 84%;
     --ring: 224 76% 48%;
     --radius: 0.5rem;

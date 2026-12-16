@@ -15,18 +15,23 @@ export function PageHeader({ title, description, children }: { title: string; de
   );
 }
 
-export function StatCard({ label, value, hint, icon: Icon, tone = "primary" }: { label: string; value: string; hint?: string; icon: LucideIcon; tone?: "primary" | "success" | "warning" | "danger" }) {
-  const tones = { primary: "bg-blue-50 text-primary", success: "bg-emerald-50 text-emerald-700", warning: "bg-amber-50 text-secondary", danger: "bg-red-50 text-red-700" };
+export function StatCard({ label, value, hint, icon: Icon, tone = "primary" }: { label: string; value: string; hint?: string; icon: LucideIcon; tone?: "primary" | "success" | "warning" | "plum" }) {
+  const tones = {
+    primary: ["border-t-primary", "bg-primary text-white"],
+    success: ["border-t-emerald-600", "bg-emerald-600 text-white"],
+    warning: ["border-t-secondary", "bg-secondary text-white"],
+    plum: ["border-t-accent", "bg-accent text-white"],
+  } as const;
   return (
-    <Card className="p-5">
+    <Card className={cn("border-t-4 p-3.5 sm:p-5", tones[tone][0])}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <span className={cn("grid size-9 place-items-center rounded-lg", tones[tone])}>
-          <Icon className="size-4" aria-hidden />
+        <p className="font-heading text-sm font-bold text-accent sm:text-base">{label}</p>
+        <span className={cn("grid size-9 shrink-0 place-items-center sm:size-12 rounded-xl shadow-sm", tones[tone][1])}>
+          <Icon className="size-5 sm:size-6" aria-hidden />
         </span>
       </div>
-      <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-accent">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      <p className="mt-2 font-mono text-2xl font-semibold tracking-tight sm:text-3xl text-accent">{value}</p>
+      {hint && <p className="mt-1.5 text-sm font-medium text-muted-foreground">{hint}</p>}
     </Card>
   );
 }

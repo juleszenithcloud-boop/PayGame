@@ -12,8 +12,8 @@ export const TableRow = ({ className, ...p }: React.HTMLAttributes<HTMLTableRowE
   <tr className={cn("transition-colors hover:bg-stone-50", className)} {...p} />
 );
 export const TableHead = ({ className, ...p }: React.ThHTMLAttributes<HTMLTableCellElement>) => (
-  <th className={cn("h-10 whitespace-nowrap px-4 align-middle text-xs font-semibold uppercase tracking-wide text-muted-foreground", className)} {...p} />
+  <th className={cn("h-10 whitespace-nowrap px-2.5 first:pl-4 last:pr-4 sm:px-3 align-middle text-xs font-bold uppercase tracking-wide text-accent", className)} {...p} />
 );
 export const TableCell = ({ className, ...p }: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-  <td className={cn("px-4 py-3 align-middle", className)} {...p} />
+  <td className={cn("px-2.5 py-3 align-middle first:pl-4 last:pr-4 sm:px-3", className)} {...p} />
 );
