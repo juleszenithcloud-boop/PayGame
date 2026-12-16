@@ -39,7 +39,7 @@ src/
 - **Signatures HMAC** : les webhooks Stripe sont vérifiés sur le corps brut avant tout traitement.
 - **Clés API serveurs** : seul le hash HMAC-SHA256 (avec `API_KEY_PEPPER`) est stocké ; la clé en clair n'est affichée qu'une fois.
 - **Livraison robuste** : verrouillage atomique des jobs, reprise des jobs bloqués, tentatives limitées avec délai croissant, preuve d'exécution conservée.
-- Les valeurs injectées dans les commandes serveur (`{username}`, `{steamid64}`…) sont **assainies**.
+- Les valeurs injectées dans les commandes serveur (`{username}`, `{steamid64}`, `{steamid}`…) sont **assainies**.
 
 ## Configuration (`.env`)
 
@@ -56,6 +56,8 @@ cp .env.example .env
 | `STRIPE_WEBHOOK_SECRET` | Secret du webhook (`whsec_…`) |
 | `API_KEY_PEPPER` | Poivre HMAC des clés serveurs (≥ 32 car.) |
 | `ADMIN_SECRET` | Secret d'accès à `/admin` (≥ 16 car.) |
+| `CRON_SECRET` | Secret de la route cron d'expiration (≥ 16 car. ; sans lui, la route répond 503) |
+| `SUBSCRIPTION_GRACE_SECONDS` | Délai après la fin de période avant révocation (défaut 3 jours) |
 | `DELIVERY_LOCK_SECONDS` | Délai avant qu'un job `IN_PROGRESS` sans ACK soit remis en file |
 | `DELIVERY_MAX_ATTEMPTS` | Tentatives maximum par job |
 
@@ -176,6 +178,26 @@ timer.Create("PayGamePoll", 10, 0, function()
 end)
 ```
 
+## Expiration des abonnements
+
+Planifiez l'une de ces deux méthodes (toutes les 5 à 60 minutes) :
+
+```sh
+curl -X POST https://boutique.example.com/api/cron/subscriptions -H "Authorization: Bearer $CRON_SECRET"
+# ou, sur la machine de l'application :
+npm run cron:expire
+```
+
+Les abonnements échus depuis plus de `SUBSCRIPTION_GRACE_SECONDS` passent `EXPIRED` et leurs commandes **Expiration** sont mises en file (sans doublon, même si deux crons se chevauchent). La livraison d'achat encore en attente est annulée, et rien n'est retiré si un autre abonnement valide couvre le même joueur et pack. La fin signalée par Stripe (`customer.subscription.deleted`) révoque immédiatement ; un renouvellement arrivé après révocation rend l'avantage.
+
+## Addon Garry's Mod
+
+Un connecteur prêt à l'emploi est fourni dans [`connectors/gmod/`](connectors/gmod/README.md) : copiez-le dans `garrysmod/addons/paygame/`, puis renseignez `BaseURL` et la clé `pgk_…` dans `lua/paygame/sv_config.lua`.
+
+## Intégration continue
+
+`.github/workflows/ci.yml` s'exécute à chaque `push` et `pull_request` : PostgreSQL 16 en service, puis `npm ci`, génération et validation Prisma, `db push`, `tsc`, tests unitaires, tests d'intégration (un test ignoré fait échouer le job) et `npm run build`.
+
 ## Ajouter une passerelle de paiement
 
 Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) — `createCheckout` et `parseWebhook` qui retourne des événements normalisés — puis enregistrez-la dans `src/lib/providers/index.ts`.
@@ -184,4 +206,4 @@ Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) — `createCheckou
 
 - Une seule boutique gérée dans l'admin.
 - PayPal et Crypto : architecture prête, non implémentés.
-- Pas de tâche planifiée d'expiration : la fin d'un abonnement vient de l'événement Stripe.
+- La planification du cron d'expiration reste à configurer sur votre hébergement.
