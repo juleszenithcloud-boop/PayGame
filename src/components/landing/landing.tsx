@@ -109,16 +109,15 @@ export function Landing() {
     <div className="min-h-screen bg-[#FAF9F6] text-[#141416] selection:bg-[#FF1E8A] selection:text-white">
       {/* Polices Google Fonts intégrées pour autonomie immédiate */}
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Syne:wght@600;700;800&display=swap');
 
         .font-display {
-          font-family: 'Syne', sans-serif;
+          font-family: var(--font-heading), sans-serif;
         }
         .font-sans-ui {
-          font-family: 'DM Sans', sans-serif;
+          font-family: var(--font-body), sans-serif;
         }
         .font-mono-code {
-          font-family: 'IBM Plex Mono', monospace;
+          font-family: var(--font-mono), monospace;
         }
       `}</style>
 
@@ -215,7 +214,7 @@ export function Landing() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#FF1E8A]" />
-                  Exécution atomique sans doublon
+                  Livraisons sans doublon
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-4 w-4 text-[#FF1E8A]" />
@@ -283,7 +282,7 @@ export function Landing() {
                     <span className="font-semibold text-[#141416]">3. Statut joueur en jeu</span>
                     <span className="inline-flex items-center gap-1 font-mono-code font-semibold text-[#C90E68]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      DELIVERED (1.2s)
+                      DELIVERED
                     </span>
                   </div>
                 </div>
@@ -359,7 +358,7 @@ export function Landing() {
                 {
                   icon: RefreshCw,
                   title: 'Abonnements VIP & expirations',
-                  desc: 'Renouvellements mensuels calendaires, période de grâce automatique et révocation propre du grade en jeu à expiration.',
+                  desc: 'Renouvellements automatiques, période de grâce configurable et révocation propre du grade en jeu à expiration.',
                 },
                 {
                   icon: CreditCard,
@@ -477,7 +476,7 @@ export function Landing() {
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Lock className="h-4 w-4 shrink-0 text-[#FF1E8A]" />
-                      Clés API chiffrées et suivi public de commande intégré
+                      Clés API hachées et suivi public de commande intégré
                     </li>
                   </ul>
                 </div>
