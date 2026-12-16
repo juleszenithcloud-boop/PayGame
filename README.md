@@ -24,9 +24,10 @@ src/
       admin/             # API de gestion (protégée)
   components/            # shop/ (boutique) et admin/
   lib/
+    webhooks.ts          # pipeline commun des webhooks
     db.ts                # singleton Prisma
     env.ts               # variables d'environnement validées (Zod)
-    providers/           # interface PaymentProvider + Stripe (PayPal/Crypto : à ajouter ici)
+    providers/           # PaymentProvider : Stripe, PayPal, Crypto
     engine/delivery.ts   # moteur de livraison (jobs, verrouillage, ACK, remboursements)
     server-auth.ts       # clés API des serveurs de jeu
     admin-auth.ts        # session admin signée
@@ -136,6 +137,29 @@ L'admin gère la boutique la plus ancienne ; si aucune n'existe, un formulaire d
 
 Événements gérés : `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid` (renouvellement), `customer.subscription.deleted` (expiration), `charge.refunded`, `charge.dispute.created`.
 
+## PayPal, crypto, wallet et commissions
+
+Activez les moyens de paiement dans **Admin > Paiements** (Stripe seul par défaut). Un moyen n'est proposé que s'il est activé **et** configuré dans `.env`. `POST /api/checkout` accepte `gateway: "stripe" | "paypal" | "crypto" | "wallet"`.
+
+Tous les webhooks vérifient la signature, sont idempotents, et n'acceptent un paiement que pour une commande de la même passerelle, au bon montant et dans la bonne devise. Les remboursements **partiels** sont ignorés (à traiter à la main).
+
+### PayPal
+Renseignez `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID`, `PAYPAL_ENV`. Webhook : `https://<boutique>/api/webhooks/paypal`, avec les événements `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.CAPTURE.REVERSED`, `PAYMENT.SALE.COMPLETED`, `PAYMENT.SALE.REFUNDED`, `PAYMENT.SALE.REVERSED`, `CUSTOMER.DISPUTE.CREATED`, `BILLING.SUBSCRIPTION.EXPIRED`. Les codes promo ne s'appliquent pas aux abonnements PayPal.
+
+### Crypto (LTC / USDC)
+**PayGame ne surveille pas la blockchain.** Définissez `CRYPTO_WEBHOOK_SECRET` puis soit `CRYPTO_CHECKOUT_URL` (page de votre processeur ; il reçoit `order`, `amount` en centimes, `currency`, `success_url`, `cancel_url` et `sig` = HMAC de `order.amount.currency`), soit `CRYPTO_LTC_ADDRESS` / `CRYPTO_USDC_ADDRESS` (affichées à l'acheteur, taux optionnels `CRYPTO_LTC_RATE` / `CRYPTO_USDC_RATE`, fixes). La confirmation vient de :
+- `POST /api/webhooks/crypto` avec l'en-tête `x-paygame-signature: t=<unix>,v1=<hmac_sha256(secret, "t.corps")>` (tolérance 5 min) et le corps `{ "id", "status": "confirmed" | "refunded" | "pending", "orderId", "txHash", "asset": "LTC" | "USDC", "amountCents", "currency" }` ;
+- ou le bouton **Confirmer le paiement** de l'admin, après vérification de la transaction.
+
+### Wallet
+Les packs « Recharge wallet » créditent le solde. Un joueur dépense son solde avec un jeton personnel de 15 minutes, obtenu en jeu (`!boutique` avec l'addon GMod, ou `POST /api/wallet/token` avec la clé serveur) : un SteamID est public et ne prouve rien. Le solde ne paie ni abonnement ni recharge. Chaque mouvement est journalisé (**Admin > Wallet**) ; une commande wallet se rembourse depuis **Admin > Commandes**.
+
+### Commissions créateurs
+Calculées à la première confirmation du paiement, sur le montant réellement payé après remise, **hors recharges wallet** (la dépense du solde est commissionnée). Un remboursement les annule. Les renouvellements d'abonnement ne génèrent pas de commission. Suivi dans **Admin > Codes**.
+
+### Mise à jour d'une base existante
+Le schéma ajoute une contrainte d'unicité sur la référence de paiement : `npx prisma db push` peut demander confirmation (`--accept-data-loss` après avoir vérifié l'absence de doublons). Sans cela, le démarrage Docker d'une base existante échoue.
+
 ## Connecter un serveur de jeu
 
 Créez le serveur dans `/admin/servers` et copiez sa clé `pgk_…`. Le serveur de jeu interroge l'API régulièrement (toutes les 5–10 s) avec `Authorization: Bearer <clé>`.
@@ -200,10 +224,10 @@ Un connecteur prêt à l'emploi est fourni dans [`connectors/gmod/`](connectors/
 
 ## Ajouter une passerelle de paiement
 
-Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) — `createCheckout` et `parseWebhook` qui retourne des événements normalisés — puis enregistrez-la dans `src/lib/providers/index.ts`.
+Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) : `isConfigured`, `createCheckout` et `parseWebhook` (vérifie la signature et retourne des événements normalisés). Enregistrez-la dans `src/lib/providers/index.ts`, puis ajoutez une route `api/webhooks/<nom>` qui appelle `handleWebhook`.
 
 ## Limites actuelles
 
 - Une seule boutique gérée dans l'admin.
-- PayPal et Crypto : architecture prête, non implémentés.
+- Crypto : pas de surveillance on-chain ni de conversion en temps réel.
 - La planification du cron d'expiration reste à configurer sur votre hébergement.
