@@ -113,7 +113,11 @@ export async function POST(req: Request) {
       if (gateway === "WALLET") {
         const owner = await db.player.findUnique({ where: identity });
         assertWalletOwner(owner?.id ?? "");
-        if (owner!.walletBalance < subtotal - discount) throw new ApiError(402, "Solde wallet insuffisant", "insufficient_funds");
+        // Une requête jumelle a pu payer entre-temps : dans ce cas on laisse le rejeu répondre.
+        const twin = await db.order.findUnique({ where: { storeId_idempotencyKey: { storeId: store.id, idempotencyKey } } });
+        if (!twin && owner!.walletBalance < subtotal - discount) {
+          throw new ApiError(402, "Solde wallet insuffisant", "insufficient_funds");
+        }
       }
       const player = await db.player.upsert({
         where: identity,
