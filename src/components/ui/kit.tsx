@@ -3,14 +3,14 @@ import * as React from "react";
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 const VARIANTS = {
-  solid: "border-solid bg-solid text-white hover:bg-[#2157ea]",
-  quiet: "border-edge text-ink hover:bg-raised",
-  danger: "border-edge text-bad hover:bg-raised",
+  solid: "border-accent bg-accent text-white hover:bg-accent-hover",
+  quiet: "border-edge text-ink hover:bg-soft",
+  danger: "border-edge text-bad hover:bg-soft",
 };
 
 export function btn(variant: keyof typeof VARIANTS = "quiet", size: "sm" | "md" = "md") {
   return cx(
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
     size === "sm" ? "h-8 px-2.5 text-[13px]" : "h-10 px-4 text-sm",
     VARIANTS[variant],
   );
@@ -23,7 +23,7 @@ export function Button({ variant, size, className, type = "button", ...p }: Butt
 }
 
 const control =
-  "block w-full rounded-md border border-edge bg-bg px-3 text-sm text-ink placeholder:text-dim/60 focus:border-accent disabled:opacity-50";
+  "block w-full rounded-md border border-edge bg-bg px-3 text-sm text-ink placeholder:text-dim/70 focus:border-accent disabled:opacity-50";
 
 export const Input = ({ className, ...p }: React.InputHTMLAttributes<HTMLInputElement>) => <input className={cx(control, "h-10", className)} {...p} />;
 export const Select = ({ className, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) => <select className={cx(control, "h-10", className)} {...p} />;
@@ -42,7 +42,7 @@ export function Field({ label, hint, className, children }: { label: string; hin
 
 export const Check = ({ label, ...p }: React.InputHTMLAttributes<HTMLInputElement> & { label: React.ReactNode }) => (
   <label className="flex cursor-pointer items-center gap-2 text-sm">
-    <input type="checkbox" className="size-4 shrink-0 accent-[#4d7cff]" {...p} />
+    <input type="checkbox" className="size-4 shrink-0 accent-[#e5146f]" {...p} />
     <span>{label}</span>
   </label>
 );
@@ -52,7 +52,7 @@ export function Panel({ title, aside, className, children }: { title?: string; a
     <section className={cx("min-w-0 rounded-lg border border-line bg-panel", className)}>
       {title && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
-          <h2 className="text-sm font-bold">{title}</h2>
+          <h2 className="text-sm font-extrabold">{title}</h2>
           {aside}
         </header>
       )}
@@ -65,7 +65,7 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-bold">{title}</h1>
+        <h1 className="text-2xl font-extrabold">{title}</h1>
         {sub && <p className="text-sm text-dim">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
@@ -97,30 +97,29 @@ export function Metrics({ items }: { items: { label: string; value: string; hint
 }
 
 const TONES: Record<string, [string, string]> = {
-  PENDING: ["En attente", "bg-amber"],
-  PAID: ["Payée", "bg-ok"],
-  DELIVERED: ["Livrée", "bg-ok"],
-  PARTIALLY_DELIVERED: ["Partielle", "bg-amber"],
-  REFUNDED: ["Remboursée", "bg-dim"],
-  DISPUTED: ["Litige", "bg-bad"],
-  QUEUED: ["En file", "bg-amber"],
-  IN_PROGRESS: ["En cours", "bg-accent"],
-  SENDING: ["Envoi", "bg-accent"],
-  FAILED: ["Échec", "bg-bad"],
+  PENDING: ["En attente", "text-amber"],
+  PAID: ["Payée", "text-ok"],
+  DELIVERED: ["Livrée", "text-ok"],
+  PARTIALLY_DELIVERED: ["Partielle", "text-amber"],
+  REFUNDED: ["Remboursée", "text-dim"],
+  DISPUTED: ["Litige", "text-bad"],
+  QUEUED: ["En file", "text-amber"],
+  IN_PROGRESS: ["En cours", "text-accent"],
+  SENDING: ["Envoi", "text-accent"],
+  FAILED: ["Échec", "text-bad"],
 };
 
-/** État : un point coloré et un mot, sans encadré. */
+/** État : une pilule dont le contour et le texte prennent la couleur. */
 export function Dot({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px]">
-      <span className={cx("size-1.5 shrink-0 rounded-full", tone)} aria-hidden />
+    <span className={cx("inline-block whitespace-nowrap rounded-full border border-current px-2.5 text-xs font-bold", tone)}>
       {children}
     </span>
   );
 }
 
 export function Status({ value }: { value: string }) {
-  const [label, tone] = TONES[value] ?? [value, "bg-dim"];
+  const [label, tone] = TONES[value] ?? [value, "text-dim"];
   return <Dot tone={tone}>{label}</Dot>;
 }
 
@@ -146,8 +145,11 @@ export function Notice({ tone = "bad", children }: { tone?: "bad" | "amber"; chi
 
 export function Brand() {
   return (
-    <span className="inline-flex items-center gap-2 font-heading text-base font-bold">
-      <span aria-hidden className="grid size-6 place-items-center rounded border border-edge bg-plum font-mono text-xs text-accent">P</span>
+    <span className="inline-flex items-center gap-2 font-heading text-xl font-extrabold tracking-tight">
+      <svg aria-hidden viewBox="0 0 32 32" className="size-7">
+        <rect width="32" height="32" rx="7" fill="#e5146f" />
+        <path d="M10 7h8a6.5 6.5 0 0 1 0 13h-4v5h-4zM14 11v5h4a2.5 2.5 0 0 0 0-5z" fill="#fff" fillRule="evenodd" />
+      </svg>
       PayGame
     </span>
   );

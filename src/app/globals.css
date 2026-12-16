@@ -3,10 +3,12 @@
 @tailwind utilities;
 
 @layer base {
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   * { @apply border-line; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { @apply min-h-screen bg-bg font-body text-[15px] leading-relaxed text-ink antialiased; }
-  h1, h2, h3 { @apply font-heading; }
+  h1, h2, h3 { @apply font-heading; letter-spacing: -0.025em; text-wrap: balance; }
   code { @apply font-mono; }
   a, button, input, select, textarea, summary { @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent; }
 }
