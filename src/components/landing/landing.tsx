@@ -682,7 +682,7 @@ export function Landing() {
                           </div>
 
                           {process.env.NODE_ENV === 'production' && (
-                            <input type="password" required value={installCode} onChange={(e) => setInstallCode(e.target.value)} placeholder="Code d'installation (ADMIN_SECRET)" aria-label="Code d'installation" className="w-full rounded-xl border border-[#D6D2C9] bg-white px-3.5 py-2.5 text-sm" />
+                            <input type="password" value={installCode} onChange={(e) => setInstallCode(e.target.value)} placeholder="Code d'installation (première boutique seulement)" aria-label="Code d'installation" className="w-full rounded-xl border border-[#D6D2C9] bg-white px-3.5 py-2.5 text-sm" />
                           )}
                           {error && <p role="alert" className="text-sm font-semibold text-[#B3261E]">{error}</p>}
 

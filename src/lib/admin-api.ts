@@ -1,5 +1,5 @@
 import type { Store } from "@prisma/client";
-import { isAdminRequest } from "./admin-auth";
+import { currentUserId, isAdminRequest } from "./admin-auth";
 import { db } from "./db";
 import { ApiError, handleError } from "./http";
 
@@ -17,9 +17,13 @@ export function admin<P = Record<string, never>>(fn: Handler<P>) {
   };
 }
 
-/** L'admin gère la boutique la plus ancienne (monolithe mono-boutique pour l'instant). */
+/**
+ * Boutique administrée : celle du compte connecté. Sans compte (ADMIN_SECRET), la plus ancienne.
+ * Un compte sans boutique n'obtient rien, jamais celle d'un autre.
+ */
 export async function getAdminStore(): Promise<Store | null> {
-  return db.store.findFirst({ orderBy: { createdAt: "asc" } });
+  const userId = await currentUserId();
+  return db.store.findFirst({ where: userId ? { ownerId: userId } : undefined, orderBy: { createdAt: "asc" } });
 }
 
 export async function requireStore(): Promise<Store> {

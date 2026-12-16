@@ -27,14 +27,16 @@ export async function POST(req: Request) {
     const body = z
       .union([z.object({ secret: z.string().min(1).max(200) }), z.object({ email: z.string().max(200), password: z.string().max(200) })])
       .parse(await readJson(req));
+    let userId = "";
     if ("secret" in body) {
       if (!isSecretValid(body.secret)) throw new ApiError(401, "Secret incorrect", "unauthorized");
     } else {
       const user = await db.user.findUnique({ where: { email: body.email.trim().toLowerCase() } });
       if (!verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH) || !user?.passwordHash) throw new ApiError(401, "E-mail ou mot de passe incorrect", "unauthorized");
+      userId = user.id;
     }
 
-    return setSession(NextResponse.json({ ok: true }), req);
+    return setSession(NextResponse.json({ ok: true }), req, userId);
   } catch (err) {
     return handleError(err);
   }

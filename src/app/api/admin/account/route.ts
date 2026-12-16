@@ -33,5 +33,5 @@ export const PATCH = admin(async (req) => {
     data: { email: body.email, ...(body.password && { passwordHash: hashPassword(body.password), sessionsValidAfter: new Date() }) },
   });
   // Les autres sessions sont coupées ; celle-ci reçoit un nouveau cookie.
-  return setSession(NextResponse.json({ ok: true }), req);
+  return setSession(NextResponse.json({ ok: true }), req, owner.id);
 });

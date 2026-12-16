@@ -15,27 +15,38 @@ export function isSecretValid(candidate: string): boolean {
   return timingSafeEqual(sha(candidate), sha(env().ADMIN_SECRET));
 }
 
-/** Jeton de session signé : `<expiration>.<hmac>`. Aucun secret n'est stocké côté client. */
-export function createSessionToken(): string {
-  const exp = String(Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS);
-  return `${exp}.${hmac(exp)}`;
+/**
+ * Jeton signé : `<expiration>.<compte>.<hmac>`. Compte vide = connexion par ADMIN_SECRET
+ * (l'opérateur de l'installation). Aucun secret n'est stocké côté client.
+ */
+export function createSessionToken(userId = ""): string {
+  const payload = `${Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS}.${userId}`;
+  return `${payload}.${hmac(payload)}`;
 }
 
 export function verifySessionToken(token: string | undefined): boolean {
   if (!token) return false;
-  const [exp, sig] = token.split(".");
-  if (!exp || !sig || Number(exp) < Date.now() / 1000) return false;
-  const expected = hmac(exp);
+  const [exp, userId, sig] = token.split(".");
+  if (!exp || userId === undefined || !sig || Number(exp) < Date.now() / 1000) return false;
+  const expected = hmac(`${exp}.${userId}`);
   return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
-/** Jeton signé, non expiré, et émis après le dernier changement de mot de passe du propriétaire. */
+/** Compte du jeton ; `undefined` si le jeton est invalide. */
+export function sessionUserId(token: string | undefined): string | undefined {
+  return verifySessionToken(token) ? token!.split(".")[1] : undefined;
+}
+
+/** Jeton valide, et émis après le dernier changement de mot de passe du compte. */
 export async function isSessionLive(token: string | undefined): Promise<boolean> {
-  if (!token || !verifySessionToken(token)) return false;
-  const store = await db.store.findFirst({ orderBy: { createdAt: "asc" }, select: { owner: { select: { sessionsValidAfter: true } } } });
-  const after = store?.owner.sessionsValidAfter;
-  const issuedAt = Number(token.split(".")[0]) - SESSION_TTL_SECONDS;
-  return !after || issuedAt >= Math.floor(after.getTime() / 1000);
+  const userId = sessionUserId(token);
+  if (userId === undefined) return false;
+  const account = userId
+    ? await db.user.findUnique({ where: { id: userId }, select: { sessionsValidAfter: true } })
+    : (await db.store.findFirst({ orderBy: { createdAt: "asc" }, select: { owner: { select: { sessionsValidAfter: true } } } }))?.owner ?? { sessionsValidAfter: null };
+  if (!account) return false;
+  const issuedAt = Number(token!.split(".")[0]) - SESSION_TTL_SECONDS;
+  return !account.sessionsValidAfter || issuedAt >= Math.floor(account.sessionsValidAfter.getTime() / 1000);
 }
 
 function cookieFromHeader(header: string | null): string | undefined {
@@ -51,6 +62,15 @@ export async function isAdminRequest(req: Request): Promise<boolean> {
   const bearer = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (bearer && isSecretValid(bearer)) return true;
   return isSessionLive(cookieFromHeader(req.headers.get("cookie")));
+}
+
+/** Compte connecté dans la requête en cours ; vide ou absent = opérateur (ADMIN_SECRET, Bearer). */
+export async function currentUserId(): Promise<string | undefined> {
+  try {
+    return sessionUserId((await cookies()).get(ADMIN_COOKIE)?.value) || undefined;
+  } catch {
+    return undefined; // hors requête (scripts, tests)
+  }
 }
 
 export async function isAdminSession(): Promise<boolean> {
