@@ -231,6 +231,52 @@ Un connecteur prêt à l'emploi est fourni dans [`connectors/gmod/`](connectors/
 
 `.github/workflows/ci.yml` s'exécute à chaque `push` et `pull_request` : PostgreSQL 16 en service, puis `npm ci`, génération et validation Prisma, `db push`, `tsc`, tests unitaires, tests d'intégration (un test ignoré fait échouer le job) et `npm run build`.
 
+## Cadeaux
+
+Dans la boutique, cochez « Offrir à un autre joueur » (ou envoyez `recipient` à `POST /api/checkout`). L'acheteur reste sur la commande (paiement, litiges) ; les commandes en jeu et les abonnements visent le bénéficiaire. Les recharges wallet ne s'offrent pas.
+
+## Suivi de commande
+
+`/order/<id>` (et la page de succès) affiche en direct le statut et l'avancement des livraisons, sans commandes serveur, identifiants, e-mail ni IP. Toute personne possédant le lien peut le consulter.
+
+## API v1
+
+Créez une clé `pgs_…` dans **Admin > Intégrations**, puis envoyez `Authorization: Bearer <clé>`.
+
+| Route | Contenu |
+| --- | --- |
+| `GET /api/v1/packages` | packs actifs |
+| `GET /api/v1/orders?player=<steamId64, license ou uuid>&limit=20` | commandes achetées ou reçues |
+| `GET /api/v1/stats` | chiffre d'affaires, commandes par statut, livraisons en attente / en échec |
+
+## Webhooks sortants
+
+Configurés dans **Admin > Intégrations** : `order.paid`, `order.delivered`, `order.refunded`, `subscription.expired`. Corps : `{ "id", "type", "createdAt", "data" }`. En-têtes : `x-paygame-event`, `x-paygame-delivery`, `x-paygame-signature: t=<unix>,v1=<hmac_sha256(secret, "t.corps")>`.
+
+```js
+const [, t, v1] = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header);
+const ok = Math.abs(Date.now() / 1000 - t) < 300 &&
+  crypto.timingSafeEqual(Buffer.from(v1, "hex"), crypto.createHmac("sha256", secret).update(`${t}.${rawBody}`).digest());
+```
+
+Répondez 2xx en moins de 10 s. Sinon l'envoi est retenté après 1 min, 5 min, 30 min, 2 h et 12 h, puis passe `FAILED` (relançable). Dédupliquez sur `id`. L'application envoie la file toutes les 10 s ; avec `WEBHOOK_WORKER=off`, appelez `POST /api/cron/webhooks` (`CRON_SECRET`). Un webhook Discord natif attend un autre format : passez par un bot ou un relais.
+
+## Sécurité en production
+
+Avec `NODE_ENV=production`, l'application **refuse de démarrer** si `ADMIN_SECRET`, `API_KEY_PEPPER`, `CRON_SECRET`, `CRYPTO_WEBHOOK_SECRET` (ou `STRIPE_WEBHOOK_SECRET` quand Stripe est configuré) sont vides, faibles ou d'exemple. C'est le cas avec Docker : remplacez-les avant `docker compose up`.
+
+`/api/checkout`, `/api/v1/*`, le suivi et le solde wallet sont limités en débit (`RATE_LIMIT_CHECKOUT`, `RATE_LIMIT_API`), en mémoire et par instance. Placez l'application derrière un reverse proxy qui renseigne `X-Forwarded-For`.
+
+## Connecteurs
+
+| Jeu | Dossier |
+| --- | --- |
+| Garry's Mod | [`connectors/gmod/`](connectors/gmod/README.md) |
+| FiveM | [`connectors/fivem/`](connectors/fivem/README.md) |
+| Minecraft (Paper / Spigot) | [`connectors/minecraft/`](connectors/minecraft/README.md) |
+
+FiveM : copiez le dossier dans `resources/paygame/`, ajoutez `set paygame_url`, `set paygame_api_key` et `ensure paygame` à `server.cfg`. Minecraft : `mvn -f connectors/minecraft/pom.xml package`, copiez le jar dans `plugins/`, renseignez `plugins/PayGame/config.yml`.
+
 ## Ajouter une passerelle de paiement
 
 Implémentez `PaymentProvider` (`src/lib/providers/types.ts`) : `isConfigured`, `createCheckout` et `parseWebhook` (vérifie la signature et retourne des événements normalisés). Enregistrez-la dans `src/lib/providers/index.ts`, puis ajoutez une route `api/webhooks/<nom>` qui appelle `handleWebhook`.
