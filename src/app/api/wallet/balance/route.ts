@@ -1,12 +1,14 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { ApiError, handleError, json, readJson } from "@/lib/http";
+import { rateLimit } from "@/lib/rate-limit";
 import { verifyWalletToken } from "@/lib/wallet-token";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
   try {
+    rateLimit(req, "wallet-balance", 30);
     const { token } = z.object({ token: z.string().max(200) }).parse(await readJson(req));
     const playerId = verifyWalletToken(token);
     const player = playerId ? await db.player.findUnique({ where: { id: playerId }, include: { store: true } }) : null;

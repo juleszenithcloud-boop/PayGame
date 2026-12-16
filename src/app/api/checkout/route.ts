@@ -6,6 +6,7 @@ import { ApiError, clientIp, handleError, json, readJson } from "@/lib/http";
 import { payWithWallet } from "@/lib/engine/wallet";
 import { identityWhere, playerSchema } from "@/lib/player-identity";
 import { EXTERNAL_GATEWAYS, availableGateways, getProvider, type CheckoutLine } from "@/lib/providers";
+import { rateLimit } from "@/lib/rate-limit";
 import { verifyWalletToken } from "@/lib/wallet-token";
 
 export const runtime = "nodejs";
@@ -36,6 +37,7 @@ const STRIPE_INTERVAL = { DAY: "day", WEEK: "week", MONTH: "month", YEAR: "year"
 
 export async function POST(req: Request) {
   try {
+    rateLimit(req, "checkout", env().RATE_LIMIT_CHECKOUT);
     const body = bodySchema.parse(await readJson(req));
     const idempotencyKey = body.idempotencyKey ?? req.headers.get("idempotency-key");
     if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 100) {

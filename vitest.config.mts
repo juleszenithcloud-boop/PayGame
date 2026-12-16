@@ -32,6 +32,9 @@ export default defineConfig({
       API_KEY_PEPPER: "0123456789abcdef0123456789abcdef0123456789abcdef",
       ADMIN_SECRET: "unit-test-admin-secret",
       CRON_SECRET: "unit-test-cron-secret",
+      // Désactivé pour les tests de routes ; le limiteur a ses propres tests.
+      RATE_LIMIT_CHECKOUT: "0",
+      RATE_LIMIT_API: "0",
       PAYPAL_CLIENT_ID: "unit-client",
       PAYPAL_CLIENT_SECRET: "unit-secret",
       PAYPAL_WEBHOOK_ID: "unit-webhook",
