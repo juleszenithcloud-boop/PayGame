@@ -1,6 +1,6 @@
 import { ServerManager, type ServerRow } from "@/components/admin/server-manager";
 import { StoreSetup } from "@/components/admin/store-setup";
-import { sectionTitle } from "@/components/admin/ui";
+import { PageHeader } from "@/components/ui/page";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
@@ -22,9 +22,9 @@ export default async function AdminServersPage() {
   }));
 
   return (
-    <div>
-      <h1 className={sectionTitle}>Serveurs de jeu</h1>
+    <>
+      <PageHeader title="Serveurs de jeux" description="Chaque serveur récupère ses livraisons avec sa propre clé API." />
       <ServerManager servers={rows} />
-    </div>
+    </>
   );
 }

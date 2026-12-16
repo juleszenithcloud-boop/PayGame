@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { btnPrimary, input, label } from "./ui";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ErrorLine, useAdminApi } from "./use-api";
 
 export function CategoryForm() {
@@ -15,11 +17,8 @@ export function CategoryForm() {
         if (await call("categories", "POST", { name })) setName("");
       }}
     >
-      <div className="min-w-48 flex-1">
-        <label htmlFor="catname" className={label}>Nouvelle catégorie</label>
-        <input id="catname" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={input} />
-      </div>
-      <button type="submit" disabled={busy} className={btnPrimary}>Ajouter</button>
+      <Input aria-label="Nouvelle catégorie" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nouvelle catégorie (ex. Véhicules)" className="min-w-48 flex-1" />
+      <Button type="submit" variant="outline" disabled={busy}><Plus /> Ajouter</Button>
       <div className="w-full"><ErrorLine error={error} /></div>
     </form>
   );

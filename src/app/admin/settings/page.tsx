@@ -1,6 +1,6 @@
 import { GatewayToggles, type GatewayRow } from "@/components/admin/gateway-toggles";
 import { StoreSetup } from "@/components/admin/store-setup";
-import { sectionTitle } from "@/components/admin/ui";
+import { PageHeader } from "@/components/ui/page";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { getProvider } from "@/lib/providers";
@@ -23,12 +23,9 @@ export default async function AdminSettingsPage() {
   }));
 
   return (
-    <div>
-      <h1 className={sectionTitle}>Moyens de paiement</h1>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Un moyen de paiement n'est proposé aux joueurs que s'il est activé et configuré. Le solde wallet est toujours disponible.
-      </p>
+    <>
+      <PageHeader title="Paiements" description="Un moyen de paiement n'est proposé aux joueurs que s'il est activé et configuré. Le solde wallet est toujours disponible." />
       <GatewayToggles rows={rows} />
-    </div>
+    </>
   );
 }

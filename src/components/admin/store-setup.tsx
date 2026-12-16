@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { btnPrimary, card, input, label } from "./ui";
+import { Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
 import { ErrorLine, useAdminApi } from "./use-api";
 
 export function StoreSetup() {
@@ -11,7 +13,7 @@ export function StoreSetup() {
 
   return (
     <form
-      className={`${card} max-w-md space-y-4`}
+      className="mx-auto max-w-md space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
       onSubmit={async (e) => {
         e.preventDefault();
         await call("store", "POST", { name, slug });
@@ -19,15 +21,15 @@ export function StoreSetup() {
     >
       <h2 className="font-heading text-xl font-bold text-accent">Créer votre boutique</h2>
       <div>
-        <label htmlFor="sname" className={label}>Nom</label>
-        <input id="sname" required value={name} onChange={(e) => setName(e.target.value)} className={input} />
+        <Label htmlFor="sname">Nom</Label>
+        <Input id="sname" required value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div>
-        <label htmlFor="sslug" className={label}>Slug (URL : /?store=slug)</label>
-        <input id="sslug" required value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="ma-boutique" className={`${input} font-mono`} />
+        <Label htmlFor="sslug">Slug (URL : /?store=slug)</Label>
+        <Input id="sslug" required value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} placeholder="ma-boutique" className="font-mono" />
       </div>
       <ErrorLine error={error} />
-      <button type="submit" disabled={busy} className={btnPrimary}>Créer</button>
+      <Button type="submit" disabled={busy} className="w-full"><Store /> Créer la boutique</Button>
     </form>
   );
 }

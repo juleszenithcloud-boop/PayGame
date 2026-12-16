@@ -1,6 +1,9 @@
 "use client";
 
-import { btnAmber, btnGhost } from "./ui";
+import { Bitcoin, CircleDollarSign, CreditCard, Power } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ErrorLine, useAdminApi } from "./use-api";
 
 export interface GatewayRow {
@@ -11,6 +14,8 @@ export interface GatewayRow {
   hint: string;
 }
 
+const ICONS = { STRIPE: CreditCard, PAYPAL: CircleDollarSign, CRYPTO: Bitcoin };
+
 export function GatewayToggles({ rows }: { rows: GatewayRow[] }) {
   const { call, busy, error } = useAdminApi();
   const toggle = (row: GatewayRow) =>
@@ -18,23 +23,25 @@ export function GatewayToggles({ rows }: { rows: GatewayRow[] }) {
       enabledGateways: rows.filter((r) => (r.id === row.id ? !r.enabled : r.enabled)).map((r) => r.id),
     });
   return (
-    <div className="space-y-3">
-      <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-        {rows.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <div>
-              <p className="font-heading font-semibold text-accent">{r.label}</p>
-              <p className="text-xs text-muted-foreground">
-                <span className={`font-mono ${r.configured ? "text-primary" : "text-destructive"}`}>{r.configured ? "configuré" : "non configuré"}</span>
-                {!r.configured && ` · ${r.hint}`}
-              </p>
-            </div>
-            <button type="button" disabled={busy} aria-pressed={r.enabled} onClick={() => toggle(r)} className={r.enabled ? btnAmber : btnGhost}>
-              {r.enabled ? "Activé" : "Désactivé"}
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        {rows.map((r) => {
+          const Icon = ICONS[r.id];
+          return (
+            <Card key={r.id} className="flex flex-col gap-3 p-5">
+              <div className="flex items-center justify-between">
+                <span className="grid size-10 place-items-center rounded-lg bg-blue-50 text-primary"><Icon className="size-5" aria-hidden /></span>
+                <Badge variant={r.configured ? "success" : "warning"}>{r.configured ? "Configuré" : "Non configuré"}</Badge>
+              </div>
+              <p className="font-heading font-bold text-accent">{r.label}</p>
+              <p className="flex-1 text-xs text-muted-foreground">{r.configured ? "Prêt à encaisser." : `Dans .env : ${r.hint}.`}</p>
+              <Button variant={r.enabled ? "default" : "outline"} disabled={busy} aria-pressed={r.enabled} onClick={() => toggle(r)}>
+                <Power /> {r.enabled ? "Activé" : "Désactivé"}
+              </Button>
+            </Card>
+          );
+        })}
+      </div>
       <ErrorLine error={error} />
     </div>
   );

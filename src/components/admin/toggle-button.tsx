@@ -1,14 +1,14 @@
 "use client";
 
-import { btnGhost } from "./ui";
+import { Button } from "@/components/ui/button";
 import { useAdminApi } from "./use-api";
 
 /** Active / désactive un code (coupon ou créateur). */
 export function ToggleButton({ endpoint, active }: { endpoint: string; active: boolean }) {
   const { call, busy } = useAdminApi();
   return (
-    <button type="button" disabled={busy} className={btnGhost} onClick={() => call(endpoint, "PATCH", { active: !active })}>
+    <Button variant="outline" size="sm" disabled={busy} onClick={() => call(endpoint, "PATCH", { active: !active })}>
       {active ? "Désactiver" : "Activer"}
-    </button>
+    </Button>
   );
 }

@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { btnDanger, btnGhost, btnPrimary, card, input, label } from "./ui";
+import { Ban, Plus, RefreshCw, Server } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input, Label, Select } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/page";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
+import { RevealSecret } from "./reveal-secret";
 import { ErrorLine, useAdminApi } from "./use-api";
 
 const GAMES = { GMOD: "Garry's Mod", FIVEM: "FiveM", MINECRAFT: "Minecraft", RUST: "Rust" } as const;
@@ -20,9 +28,7 @@ export function ServerManager({ servers }: { servers: ServerRow[] }) {
   const { call, busy, error } = useAdminApi();
   const [name, setName] = useState("");
   const [game, setGame] = useState<keyof typeof GAMES>("GMOD");
-  // Clé affichée une seule fois : elle n'existe qu'en mémoire du navigateur.
   const [reveal, setReveal] = useState<{ name: string; key: string } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -46,64 +52,73 @@ export function ServerManager({ servers }: { servers: ServerRow[] }) {
   }
 
   return (
-    <div className="space-y-6">
-      {reveal && (
-        <div role="status" className="rounded-lg border-2 border-secondary bg-card p-5">
-          <p className="font-heading text-lg font-bold text-accent">Clé API de « {reveal.name} »</p>
-          <p className="mb-3 text-sm text-muted-foreground">Copiez-la maintenant : elle ne sera plus jamais affichée (seul son hash est conservé).</p>
-          <code className="block break-all rounded-md bg-muted px-3 py-2 font-mono text-sm">{reveal.key}</code>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              className={btnPrimary}
-              onClick={async () => {
-                await navigator.clipboard.writeText(reveal.key);
-                setCopied(true);
-              }}
-            >
-              {copied ? "Copiée ✓" : "Copier"}
-            </button>
-            <button type="button" className={btnGhost} onClick={() => { setReveal(null); setCopied(false); }}>J'ai sauvegardé la clé</button>
-          </div>
-        </div>
-      )}
+    <div className="space-y-4">
+      {reveal && <RevealSecret key={reveal.key} title={`Clé API de « ${reveal.name} »`} value={reveal.key} onClose={() => setReveal(null)} />}
 
-      <form onSubmit={create} className={`${card} grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end`}>
-        <div>
-          <label htmlFor="srvname" className={label}>Nom du serveur</label>
-          <input id="srvname" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={input} />
-        </div>
-        <div>
-          <label htmlFor="srvgame" className={label}>Jeu</label>
-          <select id="srvgame" value={game} onChange={(e) => setGame(e.target.value as keyof typeof GAMES)} className={input}>
-            {Object.entries(GAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-        <button type="submit" disabled={busy} className={btnPrimary}>Créer le serveur</button>
-        <div className="sm:col-span-3"><ErrorLine error={error} /></div>
-      </form>
+      <Card>
+        <CardHeader><CardTitle><Plus /> Nouveau serveur</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
+            <div>
+              <Label htmlFor="srvname">Nom du serveur</Label>
+              <Input id="srvname" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="DarkRP #1" />
+            </div>
+            <div>
+              <Label htmlFor="srvgame">Jeu</Label>
+              <Select id="srvgame" value={game} onChange={(e) => setGame(e.target.value as keyof typeof GAMES)}>
+                {Object.entries(GAMES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </Select>
+            </div>
+            <Button type="submit" disabled={busy}><Plus /> Créer</Button>
+            <div className="sm:col-span-3"><ErrorLine error={error} /></div>
+          </form>
+        </CardContent>
+      </Card>
 
-      {servers.length === 0 ? (
-        <p className="rounded-md bg-muted px-4 py-6 text-center text-sm text-muted-foreground">Aucun serveur connecté pour l'instant.</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {servers.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-              <div>
-                <p className="font-heading font-semibold text-accent">{s.name} <span className="font-body text-xs font-normal text-muted-foreground">· {GAMES[s.game]}</span></p>
-                <p className="font-mono text-xs text-muted-foreground">
-                  clé …{s.apiKeyHint} · {s.revoked ? "RÉVOQUÉE" : s.online ? "en ligne" : "hors ligne"}
-                  {s.lastSeenAt && ` · vu ${new Date(s.lastSeenAt).toLocaleString("fr-FR")}`}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" disabled={busy} className={btnGhost} onClick={() => regenerate(s)}>Régénérer</button>
-                {!s.revoked && <button type="button" disabled={busy} className={btnDanger} onClick={() => revoke(s)}>Révoquer</button>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Card className="overflow-hidden">
+        {servers.length === 0 ? (
+          <EmptyState icon={Server} title="Aucun serveur" description="Créez un serveur pour obtenir sa clé, puis installez le connecteur de votre jeu." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <tr>
+                <TableHead>Serveur</TableHead>
+                <TableHead>État</TableHead>
+                <TableHead className="hidden md:table-cell">Clé</TableHead>
+                <TableHead className="hidden sm:table-cell">Dernier contact</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </tr>
+            </TableHeader>
+            <TableBody>
+              {servers.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell>
+                    <p className="font-semibold text-accent">{s.name}</p>
+                    <p className="text-xs text-muted-foreground">{GAMES[s.game]}</p>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={s.revoked ? "danger" : s.online ? "success" : "neutral"}>{s.revoked ? "Révoqué" : s.online ? "En ligne" : "Hors ligne"}</Badge>
+                  </TableCell>
+                  <TableCell className="hidden font-mono text-xs md:table-cell">…{s.apiKeyHint}</TableCell>
+                  <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">{s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString("fr-FR") : "Jamais"}</TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Tooltip label="Régénérer la clé">
+                        <Button variant="outline" size="icon" aria-label={`Régénérer la clé de ${s.name}`} disabled={busy} onClick={() => regenerate(s)}><RefreshCw /></Button>
+                      </Tooltip>
+                      {!s.revoked && (
+                        <Tooltip label="Révoquer la clé">
+                          <Button variant="destructive" size="icon" aria-label={`Révoquer la clé de ${s.name}`} disabled={busy} onClick={() => revoke(s)}><Ban /></Button>
+                        </Tooltip>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
     </div>
   );
 }

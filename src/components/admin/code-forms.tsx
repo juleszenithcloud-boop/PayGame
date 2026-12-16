@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { btnPrimary, input, label } from "./ui";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/input";
 import { ErrorLine, useAdminApi } from "./use-api";
 
 export function CouponForm() {
@@ -29,33 +31,33 @@ export function CouponForm() {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="cp-code" className={label}>Code (majuscules automatiques)</label>
-          <input id="cp-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="WELCOME10" className={`${input} font-mono uppercase`} />
+          <Label htmlFor="cp-code">Code (majuscules automatiques)</Label>
+          <Input id="cp-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="WELCOME10" className="font-mono uppercase" />
         </div>
         <div className="grid grid-cols-[8rem_1fr] gap-2">
           <div>
-            <label htmlFor="cp-kind" className={label}>Remise</label>
-            <select id="cp-kind" value={kind} onChange={(e) => setKind(e.target.value as "percent" | "amount")} className={input}>
+            <Label htmlFor="cp-kind">Remise</Label>
+            <Select id="cp-kind" value={kind} onChange={(e) => setKind(e.target.value as "percent" | "amount")}>
               <option value="percent">en %</option>
               <option value="amount">en €</option>
-            </select>
+            </Select>
           </div>
           <div>
-            <label htmlFor="cp-val" className={label}>Valeur</label>
-            <input id="cp-val" required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={`${input} font-mono`} />
+            <Label htmlFor="cp-val">Valeur</Label>
+            <Input id="cp-val" required inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className="font-mono" />
           </div>
         </div>
         <div>
-          <label htmlFor="cp-max" className={label}>Utilisations max (optionnel)</label>
-          <input id="cp-max" type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} className={`${input} font-mono`} />
+          <Label htmlFor="cp-max">Utilisations max (optionnel)</Label>
+          <Input id="cp-max" type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} className="font-mono" />
         </div>
         <div>
-          <label htmlFor="cp-exp" className={label}>Expire le (optionnel)</label>
-          <input id="cp-exp" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} className={input} />
+          <Label htmlFor="cp-exp">Expire le (optionnel)</Label>
+          <Input id="cp-exp" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </div>
       </div>
       <ErrorLine error={error} />
-      <button type="submit" disabled={busy} className={btnPrimary}>Créer le code promo</button>
+      <Button type="submit" disabled={busy}><Plus /> Créer le code promo</Button>
     </form>
   );
 }
@@ -78,16 +80,16 @@ export function CreatorCodeForm() {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="cr-code" className={label}>Code créateur</label>
-          <input id="cr-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MONSTREAMER" className={`${input} font-mono uppercase`} />
+          <Label htmlFor="cr-code">Code créateur</Label>
+          <Input id="cr-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="MONSTREAMER" className="font-mono uppercase" />
         </div>
         <div>
-          <label htmlFor="cr-com" className={label}>Commission (%)</label>
-          <input id="cr-com" required inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="10" className={`${input} font-mono`} />
+          <Label htmlFor="cr-com">Commission (%)</Label>
+          <Input id="cr-com" required inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="10" className="font-mono" />
         </div>
       </div>
       <ErrorLine error={error} />
-      <button type="submit" disabled={busy} className={btnPrimary}>Créer le code créateur</button>
+      <Button type="submit" disabled={busy}><Plus /> Créer le code créateur</Button>
     </form>
   );
 }
