@@ -17,6 +17,9 @@ export interface CatalogStore {
   id: string;
   slug: string;
   name: string;
+  currency: string;
+  /** Passerelles activées et configurées. */
+  gateways: ("STRIPE" | "PAYPAL" | "CRYPTO")[];
   packages: CatalogPackage[];
 }
 

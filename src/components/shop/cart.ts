@@ -47,6 +47,8 @@ export interface CheckoutFormInput {
   playerId: string;
   couponCode: string;
   creatorCode: string;
+  gateway?: string;
+  walletToken?: string;
 }
 
 /** Corps de `POST /api/checkout` (sans clé d'idempotence) : champs nettoyés, codes en majuscules. */
@@ -59,6 +61,8 @@ export function buildCheckoutBody(f: CheckoutFormInput) {
     items: f.items.map((i) => ({ packageId: i.pkg.id, quantity: i.quantity })),
     ...(coupon ? { couponCode: coupon } : {}),
     ...(creator ? { creatorCode: creator } : {}),
+    ...(f.gateway ? { gateway: f.gateway } : {}),
+    ...(f.gateway === "WALLET" && f.walletToken?.trim() ? { walletToken: f.walletToken.trim() } : {}),
   };
 }
 

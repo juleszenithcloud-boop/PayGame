@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buildCheckoutBody, cartTotal, resolveIdempotencyKey, type IdempotencyAttempt, type IdKind } from "./cart";
 import { formatPrice, recurrenceLabel } from "./format";
 import type { CartItem } from "./types";
@@ -10,6 +10,8 @@ const ID_FIELDS: Record<IdKind, { label: string; placeholder: string }> = {
   license: { label: "Licence Rockstar (FiveM)", placeholder: "license:0123…" },
   uuid: { label: "UUID (Minecraft)", placeholder: "069a79f4-44e9-4726-a5be-fca90e38aaf5" },
 };
+
+const METHOD_LABEL: Record<string, string> = { STRIPE: "Carte (Stripe)", PAYPAL: "PayPal", CRYPTO: "Crypto", WALLET: "Solde wallet" };
 
 const inputClass =
   "w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring";
@@ -21,6 +23,7 @@ interface ApiIssue {
 
 export function CartPanel({
   storeId,
+  gateways,
   items,
   cartError,
   onAdd,
@@ -28,6 +31,7 @@ export function CartPanel({
   onClear,
 }: {
   storeId: string;
+  gateways: string[];
   items: CartItem[];
   cartError: string | null;
   onAdd: (item: CartItem) => void;
@@ -41,6 +45,36 @@ export function CartPanel({
   const [creatorCode, setCreatorCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [method, setMethod] = useState(gateways[0] ?? "WALLET");
+  const [walletToken, setWalletToken] = useState("");
+  const [balance, setBalance] = useState<{ cents: number; currency: string } | null>(null);
+
+  // Lien ouvert depuis le jeu (#wallet=<jeton>) : pré-remplit le joueur et affiche son solde.
+  // Le fragment n'est jamais envoyé au serveur ni journalisé.
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.hash.slice(1)).get("wallet");
+    if (!token) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setWalletToken(token);
+    fetch("/api/wallet/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) })
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = (await res.json()) as { balanceCents: number; currency: string; player: { username: string } & Partial<Record<IdKind, string | null>> };
+        setBalance({ cents: data.balanceCents, currency: data.currency });
+        setUsername(data.player.username);
+        const kind = (["steamId64", "license", "uuid"] as const).find((k) => data.player[k]);
+        if (kind) {
+          setIdKind(kind);
+          setPlayerId(data.player[kind]!);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  // Le wallet ne paie ni abonnement ni recharge.
+  const walletAllowed = !items.some((i) => i.pkg.type !== "ONE_TIME");
+  const methods = [...gateways, ...(walletAllowed ? ["WALLET"] : [])];
+  const selected = methods.includes(method) ? method : (methods[0] ?? "");
 
   // La clé d'idempotence change dès que le contenu de la commande change :
   // un double-clic ou un retry réutilise la même commande, une modification en crée une nouvelle.
@@ -51,10 +85,10 @@ export function CartPanel({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (loading || items.length === 0) return;
+    if (loading || items.length === 0 || !selected) return;
     setErrors([]);
 
-    const body = buildCheckoutBody({ storeId, items, username, idKind, playerId, couponCode, creatorCode });
+    const body = buildCheckoutBody({ storeId, items, username, idKind, playerId, couponCode, creatorCode, gateway: selected, walletToken });
     const attempt = resolveIdempotencyKey(lastAttempt.current, body);
     lastAttempt.current = attempt;
 
@@ -169,6 +203,30 @@ export function CartPanel({
           </div>
         </div>
 
+        <fieldset>
+          <legend className="mb-1 text-xs font-medium">Moyen de paiement</legend>
+          {methods.length === 0 && <p className="text-sm text-muted-foreground">Aucun moyen de paiement disponible.</p>}
+          <div className="flex flex-wrap gap-2">
+            {methods.map((m) => (
+              <label
+                key={m}
+                className={`cursor-pointer rounded-md border px-3 py-1.5 text-sm ${selected === m ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted"}`}
+              >
+                <input type="radio" name="gateway" value={m} checked={selected === m} onChange={() => setMethod(m)} className="sr-only" />
+                {METHOD_LABEL[m] ?? m}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {selected === "WALLET" && (
+          <div>
+            <label htmlFor="wtoken" className="mb-1 block text-xs font-medium">Jeton wallet (tapez !boutique en jeu)</label>
+            <input id="wtoken" required value={walletToken} onChange={(e) => setWalletToken(e.target.value)} className={`${inputClass} font-mono`} />
+            {balance && <p className="mt-1 font-mono text-xs text-primary">Solde : {formatPrice(balance.cents, balance.currency)}</p>}
+          </div>
+        )}
+
         {errors.length > 0 && (
           <ul role="alert" className="space-y-1 rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {errors.map((m) => (
@@ -185,10 +243,10 @@ export function CartPanel({
 
         <button
           type="submit"
-          disabled={loading || items.length === 0}
+          disabled={loading || items.length === 0 || !selected}
           className="w-full rounded-md bg-secondary px-4 py-3 font-heading text-sm font-bold text-secondary-foreground transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? "Redirection vers le paiement…" : "Payer avec Stripe"}
+          {loading ? "Paiement en cours…" : selected === "WALLET" ? "Payer avec mon solde" : `Payer avec ${METHOD_LABEL[selected] ?? "…"}`}
         </button>
       </form>
     </aside>

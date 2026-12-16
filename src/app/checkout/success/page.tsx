@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, { label: string; hint: string }> = {
-  PENDING: { label: "En attente de confirmation", hint: "Stripe n'a pas encore confirmé le paiement. Rechargez cette page dans quelques secondes." },
+  PENDING: { label: "En attente de confirmation", hint: "La passerelle n'a pas encore confirmé le paiement. Rechargez cette page dans quelques secondes." },
   PAID: { label: "Paiement confirmé", hint: "Votre commande est dans la file de livraison." },
   DELIVERED: { label: "Livrée", hint: "Les commandes ont été exécutées sur le serveur de jeu." },
   PARTIALLY_DELIVERED: { label: "Partiellement livrée", hint: "Certaines livraisons ont échoué ; le support peut intervenir." },
@@ -56,7 +56,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
       </section>
 
       <p className="border-l-4 border-secondary pl-4 text-sm text-foreground">
-        La livraison en jeu n'est pas instantanée à l'écran : elle démarre après la confirmation de Stripe (webhook), puis le
+        La livraison en jeu n'est pas instantanée à l'écran : elle démarre après la confirmation du paiement, puis le
         serveur de jeu récupère votre commande dans la file de livraison et confirme son exécution.
       </p>
 

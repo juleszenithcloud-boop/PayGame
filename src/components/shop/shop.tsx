@@ -42,6 +42,7 @@ export function Shop({ store }: { store: CatalogStore }) {
 
       <CartPanel
         storeId={store.id}
+        gateways={store.gateways}
         items={items}
         cartError={cartError}
         onAdd={(i) => add(i.pkg.id)}
