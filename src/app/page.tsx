@@ -1,3 +1,4 @@
+import { Landing } from "@/components/landing/landing";
 import { Shop } from "@/components/shop/shop";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Empty, Notice, Panel } from "@/components/ui/kit";
@@ -5,11 +6,11 @@ import { getCatalog } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_STORE = "demo";
-
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ store?: string }> }) {
   const { store: ref } = await searchParams;
-  const requested = ref?.trim() || DEFAULT_STORE;
+  const requested = ref?.trim();
+  // Sans boutique demandée : la page d'accueil. Les boutiques restent sur /?store=slug.
+  if (!requested) return <Landing />;
 
   let store = null;
   let failed = false;
