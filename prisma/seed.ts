@@ -64,8 +64,8 @@ async function main() {
     type: "ONE_TIME",
     priceCents: 1999,
     commands: [
-      { trigger: "PURCHASE", command: "ulx adduserid {steamid64} vip" },
-      { trigger: "REFUND", command: "ulx removeuserid {steamid64}" },
+      { trigger: "PURCHASE", command: "ulx adduserid \"{steamid}\" vip" },
+      { trigger: "REFUND", command: "ulx removeuserid \"{steamid}\"" },
     ],
   });
   const sub = await upsertPackage("VIP Mensuel", {
@@ -74,9 +74,9 @@ async function main() {
     priceCents: 499,
     billingInterval: "MONTH",
     commands: [
-      { trigger: "PURCHASE", command: "ulx adduserid {steamid64} vip", requireOnline: true },
-      { trigger: "EXPIRATION", command: "ulx removeuserid {steamid64}" },
-      { trigger: "REFUND", command: "ulx removeuserid {steamid64}" },
+      { trigger: "PURCHASE", command: "ulx adduserid \"{steamid}\" vip", requireOnline: true },
+      { trigger: "EXPIRATION", command: "ulx removeuserid \"{steamid}\"" },
+      { trigger: "REFUND", command: "ulx removeuserid \"{steamid}\"" },
     ],
   });
 

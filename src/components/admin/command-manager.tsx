@@ -24,7 +24,7 @@ export function CommandManager({ packageId, commands }: { packageId: string; com
     <div className="space-y-3">
       <p className="font-heading text-sm font-semibold text-accent">Commandes serveur</p>
       <p className="text-xs text-muted-foreground">
-        Placeholders : <code className="font-mono">{"{username} {steamid64} {license} {uuid}"}</code>
+        Placeholders : <code className="font-mono">{"{username} {steamid64} {steamid} {license} {uuid}"}</code>
       </p>
       {commands.length > 0 && (
         <ul className="divide-y divide-border rounded-md border border-border">
@@ -54,7 +54,7 @@ export function CommandManager({ packageId, commands }: { packageId: string; com
         </div>
         <div>
           <label htmlFor={`cmd-${packageId}`} className={label}>Commande</label>
-          <input id={`cmd-${packageId}`} required maxLength={500} value={command} onChange={(e) => setCommand(e.target.value)} placeholder="ulx adduserid {steamid64} vip" className={`${input} font-mono`} />
+          <input id={`cmd-${packageId}`} required maxLength={500} value={command} onChange={(e) => setCommand(e.target.value)} placeholder='ulx adduserid "{steamid}" vip' className={`${input} font-mono`} />
         </div>
         <div className="flex items-end gap-3">
           <label className="flex items-center gap-1.5 pb-2 text-xs">
