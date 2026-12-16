@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Check, Field, Input, Notice, Panel, Select } from "@/components/ui/kit";
+import { Button, Check, Field, Input, Notice, Panel, Select, btn } from "@/components/ui/kit";
 import { useApi } from "./use-api";
 
 const GAMES = { GMOD: "Garry's Mod", FIVEM: "FiveM", MINECRAFT: "Minecraft", RUST: "Rust" };
@@ -27,21 +27,12 @@ function Secret({ title, value, onClose }: { title: string; value: string; onClo
 }
 
 export function StoreSetup() {
-  const { call, busy, error } = useApi();
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
   return (
-    <Panel title="Créer votre boutique" className="max-w-md">
-      <form className="space-y-3 p-4" onSubmit={async (e) => { e.preventDefault(); await call("store", "POST", { name, slug }); }}>
-        <Field label="Nom">
-          <Input required value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Slug" hint="Adresse : /?store=slug">
-          <Input required value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} className="font-mono" />
-        </Field>
-        {error && <Notice>{error}</Notice>}
-        <Button type="submit" variant="solid" disabled={busy}>Créer</Button>
-      </form>
+    <Panel title="Aucune boutique" className="max-w-md">
+      <div className="space-y-3 p-4">
+        <p className="text-sm text-dim">Créez votre compte et votre boutique depuis la page d'accueil.</p>
+        <a href="/#creer-boutique" className={btn("solid")}>Créer ma boutique</a>
+      </div>
     </Panel>
   );
 }
