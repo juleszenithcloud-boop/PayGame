@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { Brand, Button, Input } from "@/components/ui/kit";
+
+/** En-tête public : marque, boutique, suivi de commande, action (panier). */
+export function SiteHeader({ store, action }: { store?: string; action?: React.ReactNode }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-panel">
+      <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 px-4 py-3 lg:grid-cols-[auto_1fr_1fr_auto]">
+        <Link href="/">
+          <Brand />
+        </Link>
+        <div className="justify-self-end lg:order-last">{action}</div>
+        <form action="/" method="get" className="col-span-2 flex min-w-0 gap-2 sm:col-span-1 lg:max-w-xs">
+          <Input name="store" defaultValue={store} aria-label="Boutique (slug ou ID)" placeholder="Boutique (slug ou ID)" className="h-9 min-w-0 font-mono text-[13px]" />
+          <Button type="submit" size="sm" className="h-9">Ouvrir</Button>
+        </form>
+        <form action="/checkout/success" method="get" className="col-span-2 flex min-w-0 gap-2 sm:col-span-1 lg:max-w-sm lg:justify-self-end lg:w-full">
+          <Input name="order" required aria-label="Numéro de commande à suivre" placeholder="N° de commande à suivre" className="h-9 min-w-0 font-mono text-[13px]" />
+          <Button type="submit" size="sm" className="h-9">Suivre</Button>
+        </form>
+      </div>
+    </header>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-auto border-t border-line bg-panel">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
+        <div>
+          <Brand />
+          <p className="mt-3 max-w-sm text-sm text-dim">Boutique en jeu open source et auto-hébergée, sans commission sur les ventes.</p>
+        </div>
+        <div className="text-sm">
+          <p className="mb-3 font-heading font-bold">Boutique</p>
+          <ul className="space-y-2 text-dim">
+            <li><Link href="/" className="hover:text-ink">Catalogue</Link></li>
+          </ul>
+        </div>
+        <div className="text-sm">
+          <p className="mb-3 font-heading font-bold">Équipe</p>
+          <ul className="space-y-2 text-dim">
+            <li><Link href="/admin" className="hover:text-ink">Administration</Link></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  );
+}
