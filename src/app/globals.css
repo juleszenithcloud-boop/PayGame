@@ -3,35 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: dark;
-    /* Sombre neutre #0e1013 */
-    --background: 216 15% 6.5%;
-    --foreground: 220 14% 90%;
-    --card: 216 14% 9%;
-    --card-foreground: 220 14% 90%;
-    --surface: 216 12% 12%;
-    --sidebar: 216 15% 7.5%;
-    /* Bleu : seul accent */
-    --primary: 224 78% 54%;
-    --primary-foreground: 0 0% 100%;
-    /* Ambre #D97706, avec parcimonie */
-    --secondary: 32 95% 44%;
-    --secondary-foreground: 216 15% 6%;
-    --accent: 220 20% 96%;
-    --accent-foreground: 216 15% 8%;
-    --muted: 216 10% 14%;
-    --muted-foreground: 218 10% 64%;
-    --destructive: 0 70% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 216 10% 17%;
-    --input: 216 10% 22%;
-    --ring: 224 100% 65%;
-    --radius: 0.5rem;
-  }
-
-  * { @apply border-border; }
-  body { @apply min-h-screen bg-background font-body text-foreground antialiased; }
-  h1, h2, h3, h4 { @apply font-heading; }
-  code, kbd, samp { @apply font-mono; }
+  :root { color-scheme: dark; }
+  * { @apply border-line; }
+  body { @apply min-h-screen bg-bg font-body text-[15px] leading-relaxed text-ink antialiased; }
+  h1, h2, h3 { @apply font-heading; }
+  code { @apply font-mono; }
+  a, button, input, select, textarea, summary { @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent; }
 }
