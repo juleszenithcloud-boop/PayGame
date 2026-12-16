@@ -4,34 +4,51 @@
 
 @layer base {
   :root {
-    /* Blanc Coton Mat #FAF9F6 */
-    --background: 45 29% 97%;
-    /* Prune Sombre #2A1E36 (encre) */
-    --foreground: 270 29% 16%;
-    --card: 0 0% 100%;
-    --card-foreground: 270 29% 16%;
-    /* Bleu Cobalt Franc #1D4ED8 */
-    --primary: 224 76% 48%;
-    --primary-foreground: 45 29% 97%;
-    /* Ambre Solaire #D97706 */
-    --secondary: 32 95% 44%;
-    --secondary-foreground: 270 29% 10%;
-    /* Accent / encres : Prune Sombre */
-    --accent: 270 29% 16%;
-    --accent-foreground: 45 29% 97%;
-    --muted: 45 18% 92%;
-    --muted-foreground: 266 14% 30%;
-    --destructive: 0 72% 45%;
-    --destructive-foreground: 45 29% 97%;
-    /* #E2DDD5 */
-    --border: 37 18% 86%;
-    --input: 40 13% 84%;
-    --ring: 224 76% 48%;
-    --radius: 0.5rem;
+    color-scheme: dark;
+    /* Nuit profonde, teintée prune */
+    --background: 262 30% 5%;
+    --foreground: 260 20% 92%;
+    --card: 260 24% 9%;
+    --card-foreground: 260 20% 92%;
+    --surface: 260 22% 12%;
+    --sidebar: 262 32% 6%;
+    /* Cobalt électrique */
+    --primary: 226 100% 62%;
+    --primary-foreground: 0 0% 100%;
+    /* Ambre solaire */
+    --secondary: 38 95% 52%;
+    --secondary-foreground: 262 30% 6%;
+    /* Encre forte : titres et contrastes */
+    --accent: 260 30% 98%;
+    --accent-foreground: 262 30% 6%;
+    --violet: 268 90% 68%;
+    --muted: 260 18% 15%;
+    --muted-foreground: 258 12% 68%;
+    --destructive: 0 84% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 260 18% 18%;
+    --input: 260 18% 22%;
+    --ring: 226 100% 62%;
+    --radius: 0.75rem;
   }
 
   * { @apply border-border; }
-  body { @apply bg-background font-body text-foreground antialiased; }
+  html { background: hsl(var(--background)); }
+  body {
+    @apply min-h-screen font-body text-foreground antialiased;
+    background:
+      radial-gradient(60rem 30rem at 85% -10%, hsl(226 100% 62% / 0.13), transparent 60%),
+      radial-gradient(40rem 25rem at -5% 30%, hsl(268 90% 60% / 0.08), transparent 60%),
+      hsl(var(--background));
+    background-attachment: fixed;
+  }
   h1, h2, h3, h4 { @apply font-heading tracking-tight; }
   code, kbd, samp { @apply font-mono; }
+  ::selection { background: hsl(var(--primary) / 0.4); }
+}
+
+@layer utilities {
+  /* Liseré lumineux en haut des surfaces. */
+  .surface-glow { box-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 10px 30px -12px rgb(0 0 0 / 0.6); }
+  .text-gradient { @apply bg-gradient-to-r from-white via-blue-200 to-purple-300 bg-clip-text text-transparent; }
 }
