@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSecretValid } from "@/lib/admin-auth";
 import { getAdminStore } from "@/lib/admin-api";
+import { rateLimit } from "@/lib/rate-limit";
 import { setSession } from "@/lib/admin-cookie";
 import { db } from "@/lib/db";
 import { ApiError, handleError, readJson } from "@/lib/http";
@@ -22,6 +23,7 @@ const schema = z.object({
 /** Première installation uniquement : crée le compte propriétaire et sa boutique vide. */
 export async function POST(req: Request) {
   try {
+    rateLimit(req, "register", 5);
     const body = schema.parse(await readJson(req));
     if (await getAdminStore()) throw new ApiError(409, "Une boutique existe déjà : connectez-vous.", "store_exists");
     // En production, sans ce code, le premier visiteur pourrait s'approprier la boutique.
