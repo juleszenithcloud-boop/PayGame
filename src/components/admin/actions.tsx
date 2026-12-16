@@ -64,7 +64,7 @@ export function LoginForm() {
       <Field label="E-mail">
         <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field label="Mot de passe" hint="Sans e-mail : le secret d'administration.">
+      <Field label="Mot de passe" hint="Oublié ? Laissez l'e-mail vide, saisissez ADMIN_SECRET, puis changez-le dans Compte.">
         <Input type="password" autoComplete="current-password" required value={secret} onChange={(e) => setSecret(e.target.value)} className="font-mono" />
       </Field>
       {error && <Notice>{error}</Notice>}
