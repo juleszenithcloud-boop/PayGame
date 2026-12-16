@@ -2,6 +2,7 @@ import { z } from "zod";
 import { admin, getAdminStore } from "@/lib/admin-api";
 import { db } from "@/lib/db";
 import { ApiError, json, readJson } from "@/lib/http";
+import { EXTERNAL_GATEWAYS } from "@/lib/providers";
 
 export const runtime = "nodejs";
 
@@ -27,7 +28,12 @@ export const POST = admin(async (req) => {
 export const PATCH = admin(async (req) => {
   const store = await getAdminStore();
   if (!store) throw new ApiError(409, "Aucune boutique", "no_store");
-  const body = schema.pick({ name: true }).parse(await readJson(req));
+  const body = z
+    .object({
+      name: schema.shape.name.optional(),
+      enabledGateways: z.array(z.enum(EXTERNAL_GATEWAYS)).max(3).optional(),
+    })
+    .parse(await readJson(req));
   await db.store.update({ where: { id: store.id }, data: body });
   return json({ ok: true });
 });
