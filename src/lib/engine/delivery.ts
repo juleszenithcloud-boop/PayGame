@@ -1,7 +1,8 @@
-import type { CommandTrigger, DeliveryStatus, GameServer, Prisma } from "@prisma/client";
+import type { CommandTrigger, DeliveryStatus, GameServer, PaymentGateway, Prisma } from "@prisma/client";
 import { db } from "../db";
 import { env } from "../env";
 import { ApiError } from "../http";
+import { recordCommission } from "./commissions";
 
 export type Tx = Prisma.TransactionClient;
 
@@ -110,14 +111,16 @@ export async function markOrderPaid(
     await tx.coupon.update({ where: { id: order.couponId }, data: { usedCount: { increment: 1 } } });
   }
 
+  await recordCommission(tx, order);
+
   let jobCount = 0;
+  let topup = 0;
   for (const item of order.items) {
     const { package: pkg } = item;
     if (pkg.type === "WALLET_TOPUP" && pkg.walletCreditCents) {
-      await tx.player.update({
-        where: { id: order.playerId },
-        data: { walletBalance: { increment: pkg.walletCreditCents * item.quantity } },
-      });
+      const credit = pkg.walletCreditCents * item.quantity;
+      await tx.player.update({ where: { id: order.playerId }, data: { walletBalance: { increment: credit } } });
+      topup += credit;
     }
     if (pkg.type === "SUBSCRIPTION" && pkg.billingInterval) {
       const now = new Date();
@@ -146,31 +149,53 @@ export async function markOrderPaid(
     });
   }
 
+  if (topup > 0) {
+    await tx.walletTransaction.create({ data: { playerId: order.playerId, orderId: order.id, type: "TOPUP", amountCents: topup } });
+  }
+
   // Rien à livrer en jeu (ex. recharge wallet seule) : commande terminée.
   if (jobCount === 0) await tx.order.update({ where: { id: order.id }, data: { status: "DELIVERED" } });
   return true;
 }
 
-/** Remboursement : annule les jobs en attente, déclenche les commandes REFUND, révoque abonnements/wallet. */
-export async function markOrderRefunded(tx: Tx, paymentRef: string): Promise<void> {
+/** Remboursement signalé par une passerelle, retrouvé par sa référence de paiement. */
+export async function markOrderRefunded(tx: Tx, paymentRef: string, gateway?: PaymentGateway): Promise<void> {
   const order = await tx.order.findFirst({
-    where: { gatewayPaymentRef: paymentRef, status: { in: ["PAID", "DELIVERED", "PARTIALLY_DELIVERED", "DISPUTED"] } },
+    where: { gatewayPaymentRef: paymentRef, ...(gateway ? { gateway } : {}) },
+    select: { id: true },
+  });
+  if (order) await refundOrder(tx, order.id);
+}
+
+/**
+ * Annule les jobs en attente, déclenche les commandes REFUND, révoque abonnements et commission,
+ * reprend une recharge wallet ou recrédite un achat payé au wallet.
+ * La transition vers REFUNDED est atomique : un rejeu n'a aucun effet. Retourne false dans ce cas.
+ */
+export async function refundOrder(tx: Tx, orderId: string): Promise<boolean> {
+  const claimed = await tx.order.updateMany({
+    where: { id: orderId, status: { in: ["PAID", "DELIVERED", "PARTIALLY_DELIVERED", "DISPUTED"] } },
+    data: { status: "REFUNDED" },
+  });
+  if (claimed.count === 0) return false;
+
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: orderId },
     include: { player: true, items: { include: { package: true } } },
   });
-  if (!order) return;
-
-  await tx.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
   await tx.deliveryJob.updateMany({
     where: { orderId: order.id, status: { in: ["QUEUED", "IN_PROGRESS"] }, trigger: "PURCHASE" },
     data: { status: "FAILED", executionLog: "Annulé : commande remboursée" },
   });
+  await tx.creatorCommission.updateMany({
+    where: { orderId: order.id, status: "EARNED" },
+    data: { status: "REVERSED", reversedAt: new Date() },
+  });
 
+  let topup = 0;
   for (const item of order.items) {
     if (item.package.type === "WALLET_TOPUP" && item.package.walletCreditCents) {
-      await tx.player.update({
-        where: { id: order.playerId },
-        data: { walletBalance: { decrement: item.package.walletCreditCents * item.quantity } },
-      });
+      topup += item.package.walletCreditCents * item.quantity;
     }
     await enqueueCommands(tx, {
       orderId: order.id,
@@ -183,10 +208,21 @@ export async function markOrderRefunded(tx: Tx, paymentRef: string): Promise<voi
       keyScope: `refund:${item.id}`,
     });
   }
+
+  // Recharge remboursée : le solde peut devenir négatif si le crédit a déjà été dépensé.
+  if (topup > 0) await moveWallet(tx, order.playerId, order.id, "TOPUP_REVERSAL", -topup);
+  if (order.gateway === "WALLET") await moveWallet(tx, order.playerId, order.id, "REFUND", order.totalCents);
+
   await tx.subscription.updateMany({
     where: { orderId: order.id, status: { in: ["ACTIVE", "PAST_DUE"] } },
     data: { status: "CANCELED", expiresAt: new Date() },
   });
+  return true;
+}
+
+async function moveWallet(tx: Tx, playerId: string, orderId: string, type: "TOPUP_REVERSAL" | "REFUND", amountCents: number) {
+  await tx.player.update({ where: { id: playerId }, data: { walletBalance: { increment: amountCents } } });
+  await tx.walletTransaction.create({ data: { playerId, orderId, type, amountCents } });
 }
 
 export async function markOrderDisputed(tx: Tx, paymentRef: string): Promise<void> {

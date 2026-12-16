@@ -4,9 +4,9 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
-type Model = "order" | "orderItem" | "player" | "package" | "packageCommand" | "packageServer" | "gameServer" | "deliveryJob" | "coupon" | "subscription";
+type Model = "order" | "orderItem" | "player" | "package" | "packageCommand" | "packageServer" | "gameServer" | "deliveryJob" | "coupon" | "subscription" | "store" | "creatorCode" | "creatorCommission" | "walletTransaction";
 
-const MODELS: Model[] = ["order", "orderItem", "player", "package", "packageCommand", "packageServer", "gameServer", "deliveryJob", "coupon", "subscription"];
+const MODELS: Model[] = ["order", "orderItem", "player", "package", "packageCommand", "packageServer", "gameServer", "deliveryJob", "coupon", "subscription", "store", "creatorCode", "creatorCommission", "walletTransaction"];
 
 // Relations : `one` = clé étrangère sur la ligne ; `many` = clé étrangère sur les enfants.
 const RELATIONS: Record<string, Record<string, { model: Model; fk: string; many?: boolean }>> = {
@@ -28,15 +28,22 @@ const DEFAULTS: Partial<Record<Model, () => Row>> = {
     status: "QUEUED", attempts: 0, availableAt: new Date(), lockedAt: null, deliveredAt: null,
     executionLog: null, requireOnline: false, packageCommandId: null, trigger: "PURCHASE", createdAt: new Date(),
   }),
+  creatorCommission: () => ({ status: "EARNED", reversedAt: null }),
   subscription: () => ({ status: "ACTIVE", cancelAtPeriodEnd: false, createdAt: new Date() }),
 };
 
 class FakeDb {
   tables: Record<Model, Row[]> = Object.fromEntries(MODELS.map((m) => [m, []])) as any;
 
-  /** Pas d'isolation réelle : suffisant pour la logique testée ici. */
+  /** Pas d'isolation réelle, mais un rollback en cas d'erreur (suffisant pour la logique testée ici). */
   async $transaction<T>(fn: (tx: this) => Promise<T>): Promise<T> {
-    return fn(this);
+    const snapshot = MODELS.map((m) => [m, this.tables[m].map((row) => [row, { ...row }] as const)] as const);
+    try {
+      return await fn(this);
+    } catch (err) {
+      for (const [m, rows] of snapshot) this.tables[m] = rows.map(([row, copy]) => Object.assign(row, copy));
+      throw err;
+    }
   }
 
   reset() {
@@ -188,6 +195,10 @@ class FakeDb {
   deliveryJob = this.delegate("deliveryJob");
   coupon = this.delegate("coupon");
   subscription = this.delegate("subscription");
+  store = this.delegate("store");
+  creatorCode = this.delegate("creatorCode");
+  creatorCommission = this.delegate("creatorCommission");
+  walletTransaction = this.delegate("walletTransaction");
 }
 
 export const fakeDb = new FakeDb();
