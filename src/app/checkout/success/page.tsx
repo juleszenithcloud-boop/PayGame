@@ -11,14 +11,17 @@ export default async function SuccessPage({ searchParams }: { searchParams: Prom
   const order = id ? await getPublicOrder(id) : null;
   return (
     <Frame
+      eyebrow="Retour de paiement"
       title={order ? "Merci pour votre achat" : "Commande introuvable"}
-      sub={order ? "La livraison démarre après la confirmation du paiement." : "Vérifiez le lien reçu après le paiement."}
+      sub={order ? "La livraison démarre après la confirmation du paiement." : "Saisissez le numéro de commande dans la barre du haut."}
+      actions={
+        <>
+          <Link href="/" className={btn()}>Retour à la boutique</Link>
+          {order && <Link href={`/order/${order.id}`} className={btn("solid")}>Lien de suivi permanent</Link>}
+        </>
+      }
     >
       {order && <OrderTracker initial={order} />}
-      <div className="flex flex-wrap gap-2">
-        <Link href="/" className={btn()}>Retour à la boutique</Link>
-        {order && <Link href={`/order/${order.id}`} className={btn("solid")}>Lien de suivi permanent</Link>}
-      </div>
     </Frame>
   );
 }

@@ -11,9 +11,13 @@ export const metadata: Metadata = { title: "PayGame · Suivi de commande", robot
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const order = await getPublicOrder((await params).id);
   return (
-    <Frame title={order ? "Suivi de commande" : "Commande introuvable"} sub={order ? undefined : "Vérifiez le lien reçu après le paiement."}>
+    <Frame
+      eyebrow="Suivi de commande"
+      title={order ? "Votre commande" : "Commande introuvable"}
+      sub={order ? undefined : "Vérifiez le lien reçu après le paiement."}
+      actions={<Link href="/" className={btn()}>Retour à la boutique</Link>}
+    >
       {order && <OrderTracker initial={order} />}
-      <Link href="/" className={btn()}>Retour à la boutique</Link>
     </Frame>
   );
 }

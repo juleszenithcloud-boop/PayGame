@@ -31,41 +31,45 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
   }, [live, order.id]);
 
   return (
-    <div className="space-y-4" aria-live="polite">
-      <Panel title="Avancement" aside={<Status value={order.status} />}>
-        <ol className="space-y-4 p-4">
-          {steps(order).map((s, i) => (
-            <li key={s.label} className="flex gap-3">
-              <span className={cx("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs", s.done ? "border-ok text-ok" : "border-edge text-dim")}>
-                {s.done ? "✓" : i + 1}
-              </span>
-              <div>
-                <p className={cx("text-sm font-medium", !s.done && "text-dim")}>{s.label}<span className="sr-only">{s.done ? " : fait" : " : à venir"}</span></p>
-                {s.note && <p className="text-xs text-dim">{s.note}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-        {order.deliveries.length > 0 && (
-          <ul className="border-t border-line px-4 py-3">
-            {order.deliveries.map((d, i) => (
-              <li key={i} className="flex justify-between gap-3 py-1 text-sm">
-                <span className="text-dim">Livraison {i + 1}</span>
-                <Status value={d.status} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
-      <Panel title="Commande">
-        <div className="space-y-2 p-4 text-sm">
-          {order.items.map((i) => <p key={i.name} className="break-words">{i.quantity}× {i.name}</p>)}
-          {order.giftFor && <p className="text-amber">Cadeau pour {order.giftFor}</p>}
-          <p className="flex justify-between gap-3 border-t border-line pt-2"><span className="text-dim">Total</span><span className="font-mono font-semibold">{formatPrice(order.totalCents, order.currency)}</span></p>
-          <p className="break-all font-mono text-xs text-dim">{order.id}</p>
-        </div>
-      </Panel>
-      {live && <p className="text-xs text-dim">La page s'actualise automatiquement.</p>}
+    <div className="space-y-6" aria-live="polite">
+      <ol className="grid overflow-hidden rounded-lg border border-line bg-panel sm:grid-cols-3">
+        {steps(order).map((s, i) => (
+          <li key={s.label} className={cx("border-t-2 p-4", s.done ? "border-t-ok" : "border-t-line")}>
+            <p className={cx("font-mono text-xs", s.done ? "text-ok" : "text-dim")}>{s.done ? "Terminé" : `Étape ${i + 1}`}</p>
+            <p className={cx("mt-1 font-medium", !s.done && "text-dim")}>{s.label}</p>
+            {s.note && <p className="mt-1 text-xs text-dim">{s.note}</p>}
+          </li>
+        ))}
+      </ol>
+
+      <div className="grid items-start gap-6 md:grid-cols-[3fr_2fr]">
+        <Panel title="Commande" aside={<Status value={order.status} />}>
+          <div className="space-y-3 p-4 text-sm">
+            {order.items.map((i) => <p key={i.name} className="break-words">{i.quantity}× {i.name}</p>)}
+            {order.giftFor && <p className="text-amber">Cadeau pour {order.giftFor}</p>}
+            <p className="flex justify-between gap-3 border-t border-line pt-3">
+              <span className="text-dim">Total</span>
+              <span className="font-mono text-lg font-semibold">{formatPrice(order.totalCents, order.currency)}</span>
+            </p>
+            <p className="break-all font-mono text-xs text-dim">{order.id}</p>
+          </div>
+        </Panel>
+        <Panel title="Livraisons">
+          {order.deliveries.length === 0 ? (
+            <p className="p-4 text-sm text-dim">Les livraisons apparaîtront après le paiement.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {order.deliveries.map((d, i) => (
+                <li key={i} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+                  <span className="text-dim">Livraison {i + 1}</span>
+                  <Status value={d.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {live && <p className="border-t border-line px-4 py-2 text-xs text-dim">Actualisation automatique.</p>}
+        </Panel>
+      </div>
     </div>
   );
 }

@@ -14,29 +14,27 @@ export default async function CryptoCheckoutPage({ searchParams }: { searchParam
 
   return (
     <Frame
-      title={!order ? "Commande introuvable" : pending ? "Paiement crypto" : "Commande déjà réglée"}
+      eyebrow="Paiement crypto"
+      title={!order ? "Commande introuvable" : pending ? formatPrice(order.totalCents, order.currency) : "Commande déjà réglée"}
       sub={pending ? "Envoyez le montant à l'une des adresses, puis transmettez la référence et le hash de la transaction au vendeur." : undefined}
+      actions={order ? <Link href={`/checkout/success?order=${order.id}`} className={btn("solid")}>Suivre ma commande</Link> : null}
     >
       {order && pending && (
-        <>
-          <Panel title="À payer">
-            <div className="space-y-1 p-4">
-              <p className="font-mono text-2xl font-semibold">{formatPrice(order.totalCents, order.currency)}</p>
-              <p className="break-all font-mono text-xs text-dim">Référence {order.id}</p>
-            </div>
-          </Panel>
-          {cryptoAddresses().map((a) => (
-            <Panel
-              key={a.asset}
-              title={a.asset}
-              aside={a.rate ? <span className="font-mono text-sm">≈ {(order.totalCents / 100 / a.rate).toFixed(a.asset === "LTC" ? 6 : 2)}</span> : null}
-            >
-              <p className="break-all p-4 font-mono text-xs">{a.address}</p>
-            </Panel>
-          ))}
-        </>
+        <div className="space-y-4">
+          <p className="break-all font-mono text-sm text-dim">Référence {order.id}</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            {cryptoAddresses().map((a) => (
+              <Panel
+                key={a.asset}
+                title={a.asset}
+                aside={a.rate ? <span className="font-mono text-sm">≈ {(order.totalCents / 100 / a.rate).toFixed(a.asset === "LTC" ? 6 : 2)}</span> : null}
+              >
+                <p className="break-all p-4 font-mono text-xs">{a.address}</p>
+              </Panel>
+            ))}
+          </div>
+        </div>
       )}
-      {order && <Link href={`/checkout/success?order=${order.id}`} className={btn("solid")}>Suivre ma commande</Link>}
     </Frame>
   );
 }
