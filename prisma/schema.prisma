@@ -98,14 +98,16 @@ model Store {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
-  owner        User          @relation(fields: [ownerId], references: [id])
-  servers      GameServer[]
-  players      Player[]
-  categories   Category[]
-  packages     Package[]
-  coupons      Coupon[]
-  creatorCodes CreatorCode[]
-  orders       Order[]
+  owner            User              @relation(fields: [ownerId], references: [id])
+  servers          GameServer[]
+  players          Player[]
+  categories       Category[]
+  packages         Package[]
+  coupons          Coupon[]
+  creatorCodes     CreatorCode[]
+  orders           Order[]
+  apiKeys          ApiKey[]
+  webhookEndpoints WebhookEndpoint[]
 
   @@index([ownerId])
 }
@@ -143,7 +145,8 @@ model Player {
   updatedAt     DateTime @updatedAt
 
   store              Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  orders             Order[]
+  orders             Order[]             @relation("Buyer")
+  giftsReceived      Order[]             @relation("GiftRecipient")
   subscriptions      Subscription[]
   walletTransactions WalletTransaction[]
 
@@ -259,7 +262,8 @@ model Coupon {
 model Order {
   id                String         @id @default(cuid())
   storeId           String
-  playerId          String
+  playerId          String // acheteur
+  recipientId       String? // bénéficiaire d'un cadeau (null = l'acheteur)
   status            OrderStatus    @default(PENDING)
   // Idempotence : unique par boutique, fournie par le client ou dérivée.
   idempotencyKey    String
@@ -282,7 +286,8 @@ model Order {
   updatedAt         DateTime       @updatedAt
 
   store              Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  player             Player              @relation(fields: [playerId], references: [id])
+  player             Player              @relation("Buyer", fields: [playerId], references: [id])
+  recipient          Player?             @relation("GiftRecipient", fields: [recipientId], references: [id])
   coupon             Coupon?             @relation(fields: [couponId], references: [id])
   creatorCode        CreatorCode?        @relation(fields: [creatorCodeId], references: [id])
   items              OrderItem[]
@@ -410,4 +415,75 @@ model CreatorCommission {
   order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([creatorCodeId, status])
+}
+
+// Clé API « boutique » (API v1). Seul le hash HMAC est stocké.
+model ApiKey {
+  id         String    @id @default(cuid())
+  storeId    String
+  name       String
+  keyHash    String    @unique
+  keyHint    String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId])
+}
+
+enum WebhookStatus {
+  PENDING
+  SENDING
+  DELIVERED
+  FAILED
+}
+
+model WebhookEndpoint {
+  id        String   @id @default(cuid())
+  storeId   String
+  url       String
+  secret    String // nécessaire en clair pour signer
+  events    String[]
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  store      Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@index([storeId])
+}
+
+// File d'envoi (outbox) : créée dans la même transaction que l'événement métier.
+model WebhookDelivery {
+  id            String        @id @default(cuid())
+  endpointId    String
+  event         String
+  payload       String // corps JSON exact, signé à chaque envoi
+  dedupeKey     String        @unique
+  status        WebhookStatus @default(PENDING)
+  attempts      Int           @default(0)
+  nextAttemptAt DateTime      @default(now())
+  lockedAt      DateTime?
+  deliveredAt   DateTime?
+  createdAt     DateTime      @default(now())
+
+  endpoint WebhookEndpoint  @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  logs     WebhookAttempt[]
+
+  @@index([status, nextAttemptAt])
+}
+
+model WebhookAttempt {
+  id         String   @id @default(cuid())
+  deliveryId String
+  httpStatus Int?
+  error      String?
+  durationMs Int
+  createdAt  DateTime @default(now())
+
+  delivery WebhookDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+
+  @@index([deliveryId])
 }
