@@ -146,6 +146,42 @@ function PayGame.Poll()
     end
 end
 
+-- !boutique : demande un lien wallet pour CE joueur et le copie dans son presse-papiers.
+local lastAsk = {}
+function PayGame.SendShopLink(ply)
+    local id = ply:SteamID64()
+    if not id or CurTime() - (lastAsk[id] or -30) < 30 then return end
+    lastAsk[id] = CurTime()
+    HTTP({
+        url = cfg.BaseURL .. "/api/wallet/token",
+        method = "POST",
+        headers = headers(),
+        type = "application/json",
+        body = util.TableToJSON({ player = { username = string.sub(ply:Nick(), 1, 32), steamId64 = id } }),
+        success = function(code, body)
+            if not IsValid(ply) then return end
+            local data = code == 200 and util.JSONToTable(body or "") or nil
+            if not data or type(data.url) ~= "string" then
+                ply:ChatPrint("[Boutique] Indisponible pour le moment.")
+                return
+            end
+            -- %q échappe la chaîne avant exécution côté client.
+            ply:SendLua("SetClipboardText(" .. string.format("%q", data.url) .. ")")
+            ply:ChatPrint("[Boutique] Lien personnel copié : collez-le dans votre navigateur (valable 15 min, ne le partagez pas).")
+        end,
+        failed = function()
+            if IsValid(ply) then ply:ChatPrint("[Boutique] Indisponible pour le moment.") end
+        end,
+    })
+end
+
+hook.Add("PlayerSay", "PayGame.ShopCommand", function(ply, text)
+    if string.lower(string.Trim(text)) == "!boutique" then
+        PayGame.SendShopLink(ply)
+        return ""
+    end
+end)
+
 if string.find(cfg.ApiKey, "REMPLACEZ", 1, true) then
     log("Non configuré : renseignez lua/paygame/sv_config.lua")
 else

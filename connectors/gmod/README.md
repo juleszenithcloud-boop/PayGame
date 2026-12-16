@@ -11,6 +11,10 @@ Addon serveur qui exécute les livraisons et révocations PayGame.
 
 `paygame_poll` (console serveur) force une interrogation.
 
+## Solde wallet
+
+Un joueur tape `!boutique` dans le chat : un lien personnel (valable 15 minutes) est copié dans son presse-papiers. Il lui permet de payer avec son solde. Un SteamID étant public, seul ce jeton émis en jeu autorise la dépense.
+
 ## À savoir
 
 - **Serveur vide** : GMod hiberne et suspend timers et HTTP. Ajoutez `sv_hibernate_think 1` à `server.cfg`.
