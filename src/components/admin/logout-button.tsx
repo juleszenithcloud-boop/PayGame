@@ -1,6 +1,6 @@
 "use client";
 
-import { btnGhost } from "./ui";
+import { LogOut } from "lucide-react";
 import { useAdminApi } from "./use-api";
 
 export function LogoutButton() {
@@ -9,14 +9,14 @@ export function LogoutButton() {
     <button
       type="button"
       disabled={busy}
-      className={btnGhost}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-50"
       onClick={async () => {
         await call("logout", "POST", undefined, false);
         router.replace("/admin/login");
         router.refresh();
       }}
     >
-      Déconnexion
+      <LogOut className="size-4" aria-hidden /> Déconnexion
     </button>
   );
 }
