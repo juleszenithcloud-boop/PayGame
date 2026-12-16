@@ -225,9 +225,9 @@ async function moveWallet(tx: Tx, playerId: string, orderId: string, type: "TOPU
   await tx.walletTransaction.create({ data: { playerId, orderId, type, amountCents } });
 }
 
-export async function markOrderDisputed(tx: Tx, paymentRef: string): Promise<void> {
+export async function markOrderDisputed(tx: Tx, paymentRef: string, gateway?: PaymentGateway): Promise<void> {
   await tx.order.updateMany({
-    where: { gatewayPaymentRef: paymentRef, status: { in: ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"] } },
+    where: { gatewayPaymentRef: paymentRef, ...(gateway ? { gateway } : {}), status: { in: ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"] } },
     data: { status: "DISPUTED" },
   });
 }
