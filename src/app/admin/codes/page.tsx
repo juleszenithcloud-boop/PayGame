@@ -12,10 +12,13 @@ export default async function AdminCodesPage() {
   const store = await getAdminStore();
   if (!store) return <StoreSetup />;
 
-  const [coupons, creators] = await Promise.all([
+  const [coupons, creators, commissions, recent] = await Promise.all([
     db.coupon.findMany({ where: { storeId: store.id }, orderBy: { createdAt: "desc" } }),
     db.creatorCode.findMany({ where: { storeId: store.id }, orderBy: { createdAt: "desc" }, include: { _count: { select: { orders: true } } } }),
+    db.creatorCommission.groupBy({ by: ["creatorCodeId", "status"], where: { creatorCode: { storeId: store.id } }, _sum: { amountCents: true, baseCents: true }, _count: true }),
+    db.creatorCommission.findMany({ where: { creatorCode: { storeId: store.id } }, orderBy: { createdAt: "desc" }, take: 30, include: { creatorCode: true } }),
   ]);
+  const total = (codeId: string, status: "EARNED" | "REVERSED") => commissions.find((c) => c.creatorCodeId === codeId && c.status === status);
 
   const row = "flex flex-wrap items-center justify-between gap-3 px-5 py-3";
 
@@ -51,8 +54,31 @@ export default async function AdminCodesPage() {
               <div>
                 <p className={`font-mono font-semibold ${c.active ? "" : "text-muted-foreground line-through"}`}>{c.code}</p>
                 <p className="text-xs text-muted-foreground">Commission {c.commissionPercent.toString()}% · {c._count.orders} commande(s)</p>
+                <p className="font-mono text-xs">
+                  <span className="font-semibold text-primary">dû {formatPrice(total(c.id, "EARNED")?._sum.amountCents ?? 0, store.currency)}</span>
+                  {" · "}ventes {formatPrice(total(c.id, "EARNED")?._sum.baseCents ?? 0, store.currency)}
+                  {" · "}annulé {formatPrice(total(c.id, "REVERSED")?._sum.amountCents ?? 0, store.currency)}
+                </p>
               </div>
               <ToggleButton endpoint={`creator-codes/${c.id}`} active={c.active} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="lg:col-span-2">
+        <h2 className={sectionTitle}>Dernières commissions</h2>
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {recent.length === 0 && <li className="px-5 py-4 text-sm text-muted-foreground">Aucune commission enregistrée.</li>}
+          {recent.map((r) => (
+            <li key={r.id} className={row}>
+              <p className="text-sm">
+                <span className="font-mono font-semibold">{r.creatorCode.code}</span>{" "}
+                <span className="font-mono text-xs text-muted-foreground">{r.orderId} · {r.createdAt.toLocaleDateString("fr-FR")}</span>
+              </p>
+              <p className={`font-mono text-sm ${r.status === "REVERSED" ? "text-muted-foreground line-through" : "text-primary"}`}>
+                {formatPrice(r.amountCents, r.currency)}
+              </p>
             </li>
           ))}
         </ul>
