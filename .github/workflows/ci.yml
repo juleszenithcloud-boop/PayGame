@@ -47,3 +47,15 @@ jobs:
           # La suite s'ignore si la base est injoignable : en CI, c'est un échec.
           ! grep -qE "[0-9]+ skipped" integration.log
       - run: npm run build
+
+  minecraft-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B -f connectors/minecraft/pom.xml package
