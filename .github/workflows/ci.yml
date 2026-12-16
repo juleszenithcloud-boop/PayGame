@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: paygame
+          POSTGRES_PASSWORD: paygame_ci
+          POSTGRES_DB: paygame
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U paygame -d paygame"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Base jetable du job : aucun secret réel ici.
+      DATABASE_URL: postgresql://paygame:paygame_ci@localhost:5432/paygame?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma validate
+      - run: npx prisma db push --skip-generate
+      - run: npx tsc --noEmit
+      - run: npm run test:run
+      - name: Tests d'intégration PostgreSQL
+        run: |
+          set -o pipefail
+          npm run test:integration 2>&1 | tee integration.log
+          # La suite s'ignore si la base est injoignable : en CI, c'est un échec.
+          ! grep -qE "[0-9]+ skipped" integration.log
+      - run: npm run build
