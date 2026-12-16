@@ -48,6 +48,19 @@ enum PaymentGateway {
   STRIPE
   PAYPAL
   CRYPTO
+  WALLET // payé avec le solde du joueur
+}
+
+enum WalletTransactionType {
+  TOPUP
+  TOPUP_REVERSAL
+  PURCHASE
+  REFUND
+}
+
+enum CommissionStatus {
+  EARNED
+  REVERSED
 }
 
 enum DeliveryStatus {
@@ -76,13 +89,14 @@ model User {
 }
 
 model Store {
-  id        String   @id @default(cuid())
-  slug      String   @unique
-  name      String
-  currency  String   @default("EUR")
-  ownerId   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String           @id @default(cuid())
+  slug            String           @unique
+  name            String
+  currency        String           @default("EUR")
+  enabledGateways PaymentGateway[] @default([STRIPE])
+  ownerId         String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   owner        User          @relation(fields: [ownerId], references: [id])
   servers      GameServer[]
@@ -128,9 +142,10 @@ model Player {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  orders        Order[]
-  subscriptions Subscription[]
+  store              Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orders             Order[]
+  subscriptions      Subscription[]
+  walletTransactions WalletTransaction[]
 
   @@unique([storeId, steamId64])
   @@unique([storeId, license])
@@ -215,9 +230,10 @@ model CreatorCode {
   active            Boolean  @default(true)
   createdAt         DateTime @default(now())
 
-  store   Store   @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  creator User?   @relation(fields: [creatorId], references: [id], onDelete: SetNull)
-  orders  Order[]
+  store       Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  creator     User?               @relation(fields: [creatorId], references: [id], onDelete: SetNull)
+  orders      Order[]
+  commissions CreatorCommission[]
 
   @@unique([storeId, code])
 }
@@ -265,15 +281,18 @@ model Order {
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  store         Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  player        Player         @relation(fields: [playerId], references: [id])
-  coupon        Coupon?        @relation(fields: [couponId], references: [id])
-  creatorCode   CreatorCode?   @relation(fields: [creatorCodeId], references: [id])
-  items         OrderItem[]
-  jobs          DeliveryJob[]
-  subscriptions Subscription[]
+  store              Store               @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  player             Player              @relation(fields: [playerId], references: [id])
+  coupon             Coupon?             @relation(fields: [couponId], references: [id])
+  creatorCode        CreatorCode?        @relation(fields: [creatorCodeId], references: [id])
+  items              OrderItem[]
+  jobs               DeliveryJob[]
+  subscriptions      Subscription[]
+  walletTransactions WalletTransaction[]
+  commission         CreatorCommission?
 
   @@unique([storeId, idempotencyKey])
+  @@unique([gateway, gatewayPaymentRef])
   @@unique([gateway, gatewayRef])
   @@index([playerId])
   @@index([status])
@@ -356,4 +375,39 @@ model ProcessedWebhookEvent {
   processedAt DateTime       @default(now())
 
   @@unique([gateway, eventId])
+}
+
+// Journal du wallet : chaque mouvement est tracé, au plus un par (commande, type).
+model WalletTransaction {
+  id          String                @id @default(cuid())
+  playerId    String
+  orderId     String?
+  type        WalletTransactionType
+  amountCents Int // positif = crédit, négatif = débit
+  createdAt   DateTime              @default(now())
+
+  player Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  order  Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@unique([orderId, type])
+  @@index([playerId, createdAt])
+}
+
+model CreatorCommission {
+  id            String           @id @default(cuid())
+  creatorCodeId String
+  orderId       String           @unique
+  // Snapshots au moment du paiement
+  baseCents     Int
+  percent       Decimal          @db.Decimal(5, 2)
+  amountCents   Int
+  currency      String
+  status        CommissionStatus @default(EARNED)
+  createdAt     DateTime         @default(now())
+  reversedAt    DateTime?
+
+  creatorCode CreatorCode @relation(fields: [creatorCodeId], references: [id], onDelete: Cascade)
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([creatorCodeId, status])
 }
