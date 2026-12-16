@@ -48,11 +48,12 @@ export function CryptoConfirm({ orderId }: { orderId: string }) {
 
 export function LoginForm() {
   const { call, busy, error, router } = useApi();
+  const [email, setEmail] = useState("");
   const [secret, setSecret] = useState("");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (await call("login", "POST", { secret }, false)) {
+    if (await call("login", "POST", email ? { email, password: secret } : { secret }, false)) {
       router.replace("/admin");
       router.refresh();
     }
@@ -60,7 +61,10 @@ export function LoginForm() {
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      <Field label="Secret d'administration">
+      <Field label="E-mail">
+        <Input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      <Field label="Mot de passe" hint="Sans e-mail : le secret d'administration.">
         <Input type="password" autoComplete="current-password" required value={secret} onChange={(e) => setSecret(e.target.value)} className="font-mono" />
       </Field>
       {error && <Notice>{error}</Notice>}

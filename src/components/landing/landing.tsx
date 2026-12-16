@@ -66,6 +66,9 @@ export function Landing() {
   const [storeName, setStoreName] = useState('');
   const [currency, setCurrency] = useState('EUR');
   const [submitted, setSubmitted] = useState(false);
+  const [installCode, setInstallCode] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const generatedSlug =
     storeName
@@ -75,15 +78,31 @@ export function Landing() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'mon-serveur';
 
-  const handleCreateSubmit = (e: React.FormEvent) => {
+  const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 1) {
       if (!email.trim() || !username.trim()) return;
       setStep(2);
       return;
     }
-    if (!storeName.trim()) return;
-    setSubmitted(true);
+    if (!storeName.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password, installCode, currency, name: storeName.trim(), slug: generatedSlug.slice(0, 40) }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setPassword('');
+        setSubmitted(true);
+      } else setError(data.issues?.[0]?.message ?? data.message ?? 'Création impossible.');
+    } catch {
+      setError('Serveur injoignable.');
+    }
+    setBusy(false);
   };
 
   return (
@@ -516,16 +535,7 @@ export function Landing() {
                           Accéder au panel admin
                           <ArrowRight className="h-4 w-4 text-[#FF1E8A]" />
                         </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSubmitted(false);
-                            setStep(1);
-                          }}
-                          className="rounded-xl border border-[#D6D2C9] bg-white px-4 py-3 text-sm font-semibold text-[#141416] transition hover:border-[#141416]"
-                        >
-                          Modifier les infos
-                        </button>
+                        
                       </div>
                     </div>
                   ) : (
@@ -671,6 +681,11 @@ export function Landing() {
                               <option value="CAD">CAD ($)</option>
                             </select>
                           </div>
+
+                          {process.env.NODE_ENV === 'production' && (
+                            <input type="password" required value={installCode} onChange={(e) => setInstallCode(e.target.value)} placeholder="Code d'installation (ADMIN_SECRET)" aria-label="Code d'installation" className="w-full rounded-xl border border-[#D6D2C9] bg-white px-3.5 py-2.5 text-sm" />
+                          )}
+                          {error && <p role="alert" className="text-sm font-semibold text-[#B3261E]">{error}</p>}
 
                           <div className="flex gap-3">
                             <button

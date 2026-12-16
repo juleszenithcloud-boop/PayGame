@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { ADMIN_COOKIE, SESSION_TTL_SECONDS, createSessionToken, isSecretValid } from "@/lib/admin-auth";
+import { isSecretValid } from "@/lib/admin-auth";
+import { setSession } from "@/lib/admin-cookie";
+import { db } from "@/lib/db";
+import { verifyPassword } from "@/lib/password";
 import { ApiError, clientIp, handleError, readJson } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -18,18 +21,17 @@ function tooMany(ip: string): boolean {
 export async function POST(req: Request) {
   try {
     if (tooMany(clientIp(req) ?? "unknown")) throw new ApiError(429, "Trop de tentatives, réessayez dans une minute", "rate_limited");
-    const { secret } = z.object({ secret: z.string().min(1).max(200) }).parse(await readJson(req));
-    if (!isSecretValid(secret)) throw new ApiError(401, "Secret incorrect", "unauthorized");
+    const body = z
+      .union([z.object({ secret: z.string().min(1).max(200) }), z.object({ email: z.string().max(200), password: z.string().max(200) })])
+      .parse(await readJson(req));
+    if ("secret" in body) {
+      if (!isSecretValid(body.secret)) throw new ApiError(401, "Secret incorrect", "unauthorized");
+    } else {
+      const user = await db.user.findUnique({ where: { email: body.email.trim().toLowerCase() } });
+      if (!verifyPassword(body.password, user?.passwordHash)) throw new ApiError(401, "E-mail ou mot de passe incorrect", "unauthorized");
+    }
 
-    const res = NextResponse.json({ ok: true });
-    res.cookies.set(ADMIN_COOKIE, createSessionToken(), {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: req.headers.get("x-forwarded-proto") === "https" || new URL(req.url).protocol === "https:",
-      path: "/",
-      maxAge: SESSION_TTL_SECONDS,
-    });
-    return res;
+    return setSession(NextResponse.json({ ok: true }), req);
   } catch (err) {
     return handleError(err);
   }
