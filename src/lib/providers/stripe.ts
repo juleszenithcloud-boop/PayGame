@@ -17,6 +17,8 @@ const idOf = (v: string | { id: string } | null | undefined): string | null =>
 export const stripeProvider: PaymentProvider = {
   gateway: "STRIPE",
 
+  isConfigured: () => !env().STRIPE_SECRET_KEY.includes("replace_me"),
+
   async createCheckout(input: CreateCheckoutInput): Promise<CheckoutSession> {
     const currency = input.currency.toLowerCase();
     const isSubscription = input.lines.some((l) => l.recurring);
@@ -60,7 +62,8 @@ export const stripeProvider: PaymentProvider = {
     return { gatewayRef: session.id, url: session.url };
   },
 
-  parseWebhook(rawBody: string, signature: string | null): PaymentEvent {
+  async parseWebhook(rawBody: string, headers: Headers): Promise<PaymentEvent> {
+    const signature = headers.get("stripe-signature");
     if (!signature) throw new WebhookSignatureError("En-tête stripe-signature manquant");
 
     let event: Stripe.Event;
@@ -82,6 +85,7 @@ export const stripeProvider: PaymentProvider = {
           orderId,
           paymentRef: idOf(s.payment_intent),
           subscriptionRef: idOf(s.subscription),
+          ...(s.amount_total != null && s.currency ? { amount: { cents: s.amount_total, currency: s.currency.toUpperCase() } } : {}),
         };
       }
       case "invoice.paid": {
@@ -95,6 +99,8 @@ export const stripeProvider: PaymentProvider = {
       case "customer.subscription.deleted":
         return { id: event.id, kind: "subscription.ended", subscriptionRef: event.data.object.id };
       case "charge.refunded": {
+        // Un remboursement partiel ne retire rien au joueur.
+        if (event.data.object.refunded === false) return { id: event.id, kind: "ignored" };
         const ref = idOf(event.data.object.payment_intent);
         return ref ? { id: event.id, kind: "payment.refunded", paymentRef: ref } : { id: event.id, kind: "ignored" };
       }
