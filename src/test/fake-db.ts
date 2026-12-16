@@ -34,6 +34,11 @@ const DEFAULTS: Partial<Record<Model, () => Row>> = {
 class FakeDb {
   tables: Record<Model, Row[]> = Object.fromEntries(MODELS.map((m) => [m, []])) as any;
 
+  /** Pas d'isolation réelle : suffisant pour la logique testée ici. */
+  async $transaction<T>(fn: (tx: this) => Promise<T>): Promise<T> {
+    return fn(this);
+  }
+
   reset() {
     for (const m of MODELS) this.tables[m] = [];
   }

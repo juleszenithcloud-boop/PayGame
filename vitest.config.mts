@@ -31,6 +31,8 @@ export default defineConfig({
       STRIPE_WEBHOOK_SECRET: "whsec_unit",
       API_KEY_PEPPER: "0123456789abcdef0123456789abcdef0123456789abcdef",
       ADMIN_SECRET: "unit-test-admin-secret",
+      CRON_SECRET: "unit-test-cron-secret",
+      SUBSCRIPTION_GRACE_SECONDS: "259200",
       DELIVERY_LOCK_SECONDS: "120",
       DELIVERY_MAX_ATTEMPTS: "5",
     },
