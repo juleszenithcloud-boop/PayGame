@@ -1,16 +1,17 @@
 "use client";
 
-import { btnGhost } from "./ui";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAdminApi } from "./use-api";
 
-export function RetryButton({ jobId }: { jobId: string }) {
+export function RetryButton({ jobId, iconOnly }: { jobId: string; iconOnly?: boolean }) {
   const { call, busy, error } = useAdminApi();
   return (
     <span className="inline-flex flex-col items-end gap-1">
-      <button type="button" disabled={busy} className={btnGhost} onClick={() => call(`jobs/${jobId}/retry`, "POST")}>
-        {busy ? "…" : "Relancer"}
-      </button>
-      {error && <span className="text-xs text-destructive">{error}</span>}
+      <Button size={iconOnly ? "icon" : "sm"} variant="outline" aria-label="Relancer la livraison" title="Relancer la livraison" disabled={busy} onClick={() => call(`jobs/${jobId}/retry`, "POST")}>
+        <RotateCcw />{!iconOnly && (busy ? " …" : " Relancer")}
+      </Button>
+      {error && <span className="text-xs text-red-700">{error}</span>}
     </span>
   );
 }
