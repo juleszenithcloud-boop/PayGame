@@ -11,6 +11,8 @@ const NAV = [
   { href: "/admin/servers", label: "Serveurs" },
   { href: "/admin/packages", label: "Packs" },
   { href: "/admin/codes", label: "Codes" },
+  { href: "/admin/wallet", label: "Wallet" },
+  { href: "/admin/settings", label: "Paiements" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
