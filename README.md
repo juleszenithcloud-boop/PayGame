@@ -77,6 +77,8 @@ L'application démarre sur http://localhost:3000 et synchronise le schéma (`pri
 
 ### En local
 
+Sous Windows ou macOS, lancez d'abord Docker Desktop si PostgreSQL tourne dans Docker.
+
 ```sh
 npm install
 docker compose up -d db      # PostgreSQL seul
@@ -124,7 +126,13 @@ npm run test:integration
 
 ## Administration (`/admin`)
 
-Connectez-vous avec `ADMIN_SECRET`. La session est un cookie **HTTP-only, SameSite=Strict, signé et expirant** (8 h). Les routes `/api/admin/*` acceptent ce cookie **ou** `Authorization: Bearer <ADMIN_SECRET>` pour les scripts. Tentatives de connexion limitées (5/minute/IP).
+Au premier lancement, créez votre compte et votre boutique depuis la page d'accueil (`/#creer-boutique`). L'inscription est refusée dès qu'une boutique existe ; en production elle demande `ADMIN_SECRET`.
+
+Connectez-vous ensuite avec votre e-mail et votre mot de passe. Mot de passe oublié : laissez l'e-mail vide, saisissez `ADMIN_SECRET`, puis changez-le dans **Compte**.
+
+La boutique publique est sur `/?store=<slug>`. Son apparence (couleur, logo, bannière, textes, CSS personnalisé) se règle dans **Apparence**.
+
+Vous pouvez aussi vous connecter avec `ADMIN_SECRET` seul. La session est un cookie **HTTP-only, SameSite=Strict, signé et expirant** (8 h). Les routes `/api/admin/*` acceptent ce cookie **ou** `Authorization: Bearer <ADMIN_SECRET>` pour les scripts. Tentatives de connexion limitées (5/minute/IP).
 
 - **Commandes** : statuts, joueur, montant, détail des jobs (statut, tentatives, horodatage, logs) et bouton **Relancer** pour un job `FAILED`.
 - **Serveurs** : création (GMod, FiveM, Minecraft, Rust), clé `pgk_…` affichée une seule fois, régénération, révocation.
