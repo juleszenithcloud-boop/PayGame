@@ -87,6 +87,15 @@ npm run dev
 
 Le seed crée une boutique `demo`, un serveur `Demo GMod`, deux packs (`VIP Permanent`, `VIP Mensuel`), le code promo `WELCOME10` et le code créateur `DEMOCREATOR`. Il affiche une **clé API de test fixe** (développement uniquement).
 
+### Données de démonstration (admin)
+
+```sh
+npm run db:demo        # commandes à tous les statuts, soldes wallet, commissions (relançable)
+npm run db:demo:clean  # supprime uniquement la démo
+```
+
+La démo est isolée (clés `demodata_`, codes `DEMO_*`, packs masqués et serveur « [Démo] » dont la clé n'est jamais affichée). Les données du seed restent intactes. Réservé à une base locale.
+
 Vérifications : `npx tsc --noEmit`, `npx prisma validate`, `npx next build`.
 
 ### Tests
