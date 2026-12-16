@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TopBar } from "@/components/admin/top-bar";
+import { AdminShell } from "@/components/admin/shell";
 import { getAdminStore } from "@/lib/admin-api";
 import { isAdminSession } from "@/lib/admin-auth";
 
@@ -10,9 +10,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!(await isAdminSession())) return <>{children}</>;
   const store = await getAdminStore();
   return (
-    <>
-      <TopBar store={store ? { name: store.name, slug: store.slug } : null} />
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pb-16 pt-6">{children}</main>
-    </>
+    <AdminShell store={store ? { name: store.name, slug: store.slug } : null}>{children}</AdminShell>
   );
 }

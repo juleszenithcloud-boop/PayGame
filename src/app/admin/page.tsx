@@ -3,7 +3,7 @@ import { ActionButton } from "@/components/admin/actions";
 import { StoreSetup } from "@/components/admin/forms";
 import { ORDER_INCLUDE, OrdersTable } from "@/components/admin/orders-table";
 import { formatPrice } from "@/components/shop/format";
-import { Empty, Metrics, PageTitle, Panel, btn, cx } from "@/components/ui/kit";
+import { Empty, PageTitle, Panel, btn } from "@/components/ui/kit";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
@@ -61,47 +61,63 @@ export default async function AdminOverviewPage() {
     .filter((p) => p.n > 0)
     .map((p): [string, string] => [p.label, String(p.n)]);
 
+  const figures = [
+    { label: "Commandes payées", value: String(count(...PAID)), hint: `${count("PENDING")} en attente` },
+    { label: "Livraisons en attente", value: String(jobCount("QUEUED", "IN_PROGRESS")), hint: `${jobCount("FAILED")} en échec` },
+    { label: "Litiges", value: String(count("DISPUTED")), hint: `${count("REFUNDED")} remboursement(s)` },
+  ];
+
   return (
     <>
-      <PageTitle title="Vue d'ensemble" sub={store.name} />
-      <Metrics
-        items={[
-          { label: "Revenu total", value: money(revenue), hint: `${money(weekSum._sum.totalCents ?? 0)} sur 7 jours` },
-          { label: "Commandes payées", value: String(count(...PAID)), hint: `${count("PENDING")} en attente` },
-          { label: "Livraisons en attente", value: String(jobCount("QUEUED", "IN_PROGRESS")), hint: `${jobCount("FAILED")} en échec` },
-          { label: "Litiges", value: String(count("DISPUTED")), hint: `${count("REFUNDED")} remboursement(s)` },
-        ]}
-      />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <Panel title="Dernières commandes" aside={<Link href="/admin/orders" className="text-sm text-accent hover:underline">Tout voir</Link>}>
-          {orders.length === 0 ? <Empty title="Aucune commande">Les achats de vos joueurs apparaîtront ici.</Empty> : <OrdersTable orders={orders} />}
-        </Panel>
-        <div className="min-w-0 space-y-5">
-          {failedJobs.length > 0 && (
-            <Panel title="À relancer">
-              <ul className="divide-y divide-line">
-                {failedJobs.map((j) => (
-                  <li key={j.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                    <div className="min-w-0">
-                      <p className="font-medium">{j.order.player.username}</p>
-                      <p className="break-words text-xs text-dim">{j.server.name}</p>
-                    </div>
-                    <ActionButton path={`jobs/${j.id}/retry`} method="POST">Relancer</ActionButton>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
-          <Panel title="Revenus">
-            <Rows rows={[["Aujourd'hui", money(todaySum._sum.totalCents ?? 0)], ["7 derniers jours", money(weekSum._sum.totalCents ?? 0)], ["Total", money(revenue)]]} />
-          </Panel>
-          {payments.length > 0 && (
-            <Panel title="Commandes par moyen">
-              <Rows rows={payments} />
-            </Panel>
-          )}
-          <a href="/api/admin/export/orders" download className={cx(btn(), "w-full")}>Exporter les commandes (CSV)</a>
+      <PageTitle title="Vue d'ensemble" sub={store.name}>
+        <a href="/api/admin/export/orders" download className={btn()}>Exporter en CSV</a>
+      </PageTitle>
+
+      <section className="grid overflow-hidden rounded-lg border border-line bg-panel lg:grid-cols-[2fr_3fr]">
+        <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
+          <p className="text-sm text-dim">Revenu total</p>
+          <p className="mt-1 break-words font-mono text-4xl font-semibold">{money(revenue)}</p>
+          <p className="mt-2 text-sm text-dim">
+            <span className="font-mono text-ink">{money(todaySum._sum.totalCents ?? 0)}</span> aujourd'hui ·{" "}
+            <span className="font-mono text-ink">{money(weekSum._sum.totalCents ?? 0)}</span> sur 7 jours
+          </p>
         </div>
+        <dl className="grid sm:grid-cols-3">
+          {figures.map((f) => (
+            <div key={f.label} className="border-t border-line p-5 first:border-0 sm:border-l sm:border-t-0 sm:first:border-0">
+              <dt className="text-sm text-dim">{f.label}</dt>
+              <dd className="mt-1 font-mono text-2xl font-semibold">{f.value}</dd>
+              <dd className="text-xs text-dim">{f.hint}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <Panel title="Dernières commandes" aside={<Link href="/admin/orders" className="text-sm text-accent hover:underline">Tout voir</Link>}>
+        {orders.length === 0 ? <Empty title="Aucune commande">Les achats de vos joueurs apparaîtront ici.</Empty> : <OrdersTable orders={orders} />}
+      </Panel>
+
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Panel title="Livraisons à relancer">
+          {failedJobs.length === 0 ? (
+            <p className="p-4 text-sm text-dim">Aucune livraison en échec.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {failedJobs.map((j) => (
+                <li key={j.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{j.order.player.username}</p>
+                    <p className="break-words text-xs text-dim">{j.server.name}</p>
+                  </div>
+                  <ActionButton path={`jobs/${j.id}/retry`} method="POST">Relancer</ActionButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Commandes par moyen de paiement">
+          {payments.length === 0 ? <p className="p-4 text-sm text-dim">Aucun paiement encaissé.</p> : <Rows rows={payments} />}
+        </Panel>
       </div>
     </>
   );
