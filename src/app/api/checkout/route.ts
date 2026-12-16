@@ -3,23 +3,25 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { ApiError, clientIp, handleError, json, readJson } from "@/lib/http";
-import { getProvider, type CheckoutLine } from "@/lib/providers";
+import { payWithWallet } from "@/lib/engine/wallet";
+import { identityWhere, playerSchema } from "@/lib/player-identity";
+import { EXTERNAL_GATEWAYS, availableGateways, getProvider, type CheckoutLine } from "@/lib/providers";
+import { verifyWalletToken } from "@/lib/wallet-token";
 
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
   storeId: z.string().min(1),
-  gateway: z.enum(["STRIPE"]).default("STRIPE"),
+  // « stripe », « paypal », « crypto » ou « wallet » (insensible à la casse).
+  gateway: z
+    .string()
+    .transform((g) => g.toUpperCase())
+    .pipe(z.enum([...EXTERNAL_GATEWAYS, "WALLET"]))
+    .optional(),
+  walletToken: z.string().max(200).optional(),
   idempotencyKey: z.string().min(8).max(100).optional(),
   customerEmail: z.string().email().optional(),
-  player: z
-    .object({
-      username: z.string().trim().min(1).max(32),
-      steamId64: z.string().regex(/^\d{17}$/).optional(),
-      license: z.string().regex(/^(license:)?[0-9a-f]{40}$/i).optional(),
-      uuid: z.string().uuid().optional(),
-    })
-    .refine((p) => p.steamId64 || p.license || p.uuid, { message: "Un identifiant joueur est requis (steamId64, license ou uuid)" }),
+  player: playerSchema,
   items: z
     .array(z.object({ packageId: z.string().min(1), quantity: z.number().int().min(1).max(99).default(1) }))
     .min(1)
@@ -44,7 +46,21 @@ export async function POST(req: Request) {
     // Rejeu : on retourne la commande existante au lieu d'en créer une seconde.
     let order = await db.order.findUnique({ where: { storeId_idempotencyKey: { storeId: store.id, idempotencyKey } } });
 
+    // Le solde n'est dépensable qu'avec un jeton émis en jeu pour ce joueur précis.
+    const walletPlayerId = body.walletToken ? verifyWalletToken(body.walletToken) : null;
+    const assertWalletOwner = (playerId: string) => {
+      if (walletPlayerId !== playerId) {
+        throw new ApiError(401, "Jeton wallet invalide ou expiré : redemandez-en un en jeu (!boutique)", "wallet_auth");
+      }
+    };
+
     if (!order) {
+      const available = availableGateways(store.enabledGateways);
+      const gateway = body.gateway ?? (available.includes("STRIPE") ? "STRIPE" : available[0]);
+      if (!gateway || (gateway !== "WALLET" && !available.includes(gateway))) {
+        throw new ApiError(422, "Ce moyen de paiement n'est pas disponible dans cette boutique", "gateway_unavailable");
+      }
+
       // Agrège les quantités par package.
       const qty = new Map<string, number>();
       for (const i of body.items) qty.set(i.packageId, (qty.get(i.packageId) ?? 0) + i.quantity);
@@ -84,12 +100,21 @@ export async function POST(req: Request) {
       discount = Math.min(discount, subtotal - 1); // Stripe refuse un total à 0
       discount = Math.max(discount, 0);
 
+      if (gateway === "WALLET" && (hasSub || packages.some((p) => p.type === "WALLET_TOPUP"))) {
+        throw new ApiError(422, "Le solde wallet ne paie ni abonnement ni recharge", "wallet_not_allowed");
+      }
+      if (gateway === "CRYPTO" && hasSub) throw new ApiError(422, "La crypto ne gère pas les abonnements", "subscription_unsupported");
+      if (gateway === "PAYPAL" && hasSub && discount > 0) {
+        throw new ApiError(422, "Les codes promo ne s'appliquent pas aux abonnements PayPal", "coupon_invalid");
+      }
+
       const p = body.player;
-      const identity = p.steamId64
-        ? { storeId_steamId64: { storeId: store.id, steamId64: p.steamId64 } }
-        : p.license
-          ? { storeId_license: { storeId: store.id, license: p.license } }
-          : { storeId_uuid: { storeId: store.id, uuid: p.uuid! } };
+      const identity = identityWhere(store.id, p);
+      if (gateway === "WALLET") {
+        const owner = await db.player.findUnique({ where: identity });
+        assertWalletOwner(owner?.id ?? "");
+        if (owner!.walletBalance < subtotal - discount) throw new ApiError(402, "Solde wallet insuffisant", "insufficient_funds");
+      }
       const player = await db.player.upsert({
         where: identity,
         update: { username: p.username },
@@ -102,7 +127,7 @@ export async function POST(req: Request) {
             storeId: store.id,
             playerId: player.id,
             idempotencyKey,
-            gateway: body.gateway,
+            gateway,
             subtotalCents: subtotal,
             discountCents: discount,
             totalCents: subtotal - discount,
@@ -131,6 +156,15 @@ export async function POST(req: Request) {
       if (!order) throw new ApiError(500, "Création de commande impossible", "order_failed");
     }
 
+    const appUrl = env().APP_URL;
+    const successUrl = `${appUrl}/checkout/success?order=${order.id}`;
+
+    if (order.gateway === "WALLET") {
+      assertWalletOwner(order.playerId);
+      const paid = order.status === "PENDING" && (await payWithWallet(order.id));
+      return json({ orderId: order.id, paymentUrl: successUrl }, { status: paid ? 201 : 200 });
+    }
+
     if (order.status !== "PENDING") throw new ApiError(409, "Cette commande est déjà traitée", "order_not_pending");
     if (order.paymentUrl) return json({ orderId: order.id, paymentUrl: order.paymentUrl });
 
@@ -146,14 +180,13 @@ export async function POST(req: Request) {
           : undefined,
     }));
 
-    const appUrl = env().APP_URL;
     const session = await getProvider(order.gateway).createCheckout({
       orderId: order.id,
       currency: order.currency,
       lines,
       discountCents: order.discountCents,
       customerEmail: order.customerEmail ?? undefined,
-      successUrl: `${appUrl}/checkout/success?order=${order.id}`,
+      successUrl,
       cancelUrl: `${appUrl}/checkout/cancel?order=${order.id}`,
     });
 
