@@ -30,7 +30,7 @@ export default async function AdminServersPage() {
                     <p className="text-xs text-dim">
                       {GAMES[s.game]} · clé <code>…{s.apiKeyHint}</code> · vu : {s.lastSeenAt?.toLocaleString("fr-FR") ?? "jamais"}
                     </p>
-                    <Dot tone={s.revokedAt ? "bg-bad" : online ? "bg-ok" : "bg-dim"}>
+                    <Dot tone={s.revokedAt ? "text-bad" : online ? "text-ok" : "text-dim"}>
                       {s.revokedAt ? "Révoqué" : online ? "En ligne" : "Hors ligne"}
                     </Dot>
                   </div>

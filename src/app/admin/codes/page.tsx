@@ -19,7 +19,7 @@ export default async function AdminCodesPage() {
   ]);
   const total = (id: string, status: "EARNED" | "REVERSED") => commissions.find((c) => c.creatorCodeId === id && c.status === status);
   const money = (c: number) => formatPrice(c, store.currency);
-  const state = (on: boolean) => <Dot tone={on ? "bg-ok" : "bg-dim"}>{on ? "Actif" : "Inactif"}</Dot>;
+  const state = (on: boolean) => <Dot tone={on ? "text-ok" : "text-dim"}>{on ? "Actif" : "Inactif"}</Dot>;
   const toggle = (path: string, active: boolean) => (
     <ActionButton path={path} method="PATCH" body={{ active: !active }}>{active ? "Désactiver" : "Activer"}</ActionButton>
   );
@@ -91,7 +91,7 @@ export default async function AdminCodesPage() {
                     <p className="break-all font-mono text-xs text-dim">{r.orderId}</p>
                   </Td>
                   <Td className="hidden font-mono text-[13px] sm:table-cell">{r.createdAt.toLocaleDateString("fr-FR")}</Td>
-                  <Td><Dot tone={r.status === "REVERSED" ? "bg-dim" : "bg-ok"}>{r.status === "REVERSED" ? "Annulée" : "Acquise"}</Dot></Td>
+                  <Td><Dot tone={r.status === "REVERSED" ? "text-dim" : "text-ok"}>{r.status === "REVERSED" ? "Annulée" : "Acquise"}</Dot></Td>
                   <Td className="whitespace-nowrap text-right font-mono">{formatPrice(r.amountCents, r.currency)}</Td>
                 </tr>
               ))}

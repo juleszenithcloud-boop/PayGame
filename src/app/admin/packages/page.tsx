@@ -80,7 +80,7 @@ export default async function AdminPackagesPage() {
                       <p className="text-[13px] text-dim">{TYPE[p.type]} · {p.category?.name ?? "Sans catégorie"} · {p.commands.length} commande(s)</p>
                     </Td>
                     <Td className="hidden sm:table-cell">
-                      <Dot tone={p.active ? "bg-ok" : "bg-dim"}>{p.active ? "Visible" : "Masqué"}</Dot>
+                      <Dot tone={p.active ? "text-ok" : "text-dim"}>{p.active ? "Visible" : "Masqué"}</Dot>
                     </Td>
                     <Td className="whitespace-nowrap text-right font-mono font-semibold">{formatPrice(p.priceCents, p.currency)}</Td>
                     <Td className="w-px">

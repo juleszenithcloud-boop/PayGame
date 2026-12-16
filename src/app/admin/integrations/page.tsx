@@ -58,7 +58,7 @@ export default async function AdminIntegrationsPage() {
                 <p className="break-all font-mono text-xs">{e.url}</p>
                 <p className="break-words text-xs text-dim">{e.events.join(" · ")}</p>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Dot tone={e.active ? "bg-ok" : "bg-dim"}>{e.active ? "Actif" : "Inactif"}</Dot>
+                  <Dot tone={e.active ? "text-ok" : "text-dim"}>{e.active ? "Actif" : "Inactif"}</Dot>
                   <div className="flex gap-2">
                     <ActionButton path={`webhooks/${e.id}`} method="PATCH" body={{ active: !e.active }}>{e.active ? "Désactiver" : "Activer"}</ActionButton>
                     <ActionButton path={`webhooks/${e.id}`} method="DELETE" variant="danger" confirm="Supprimer ce webhook et son journal ?">Supprimer</ActionButton>

@@ -24,7 +24,7 @@ export function AdminShell({ store, children }: { store: { name: string; slug: s
 
   return (
     <>
-      <header className="border-b border-line bg-panel">
+      <header className="border-b border-line bg-bg">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/admin"><Brand /></Link>
@@ -51,7 +51,7 @@ export function AdminShell({ store, children }: { store: { name: string; slug: s
                         <Link
                           href={href}
                           aria-current={active ? "page" : undefined}
-                          className={cx("block rounded-md px-3 py-2 text-sm", active ? "bg-raised font-medium" : "text-dim hover:text-ink")}
+                          className={cx("block rounded-full px-3 py-2 text-sm", active ? "bg-soft font-bold text-accent" : "font-semibold text-dim hover:text-ink")}
                         >
                           {label}
                         </Link>
