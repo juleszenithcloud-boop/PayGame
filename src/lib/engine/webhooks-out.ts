@@ -75,11 +75,11 @@ async function post(url: string, secret: string, event: string, deliveryId: stri
 }
 
 /** Envoie les webhooks dus. Sûr en concurrence : chaque envoi est verrouillé avant d'être traité. */
-export async function processWebhookQueue(limit = 20): Promise<{ sent: number; failed: number }> {
+export async function processWebhookQueue(limit = 20, storeId?: string): Promise<{ sent: number; failed: number }> {
   const now = new Date();
   const due = await db.webhookDelivery.findMany({
     where: {
-      endpoint: { active: true },
+      endpoint: { active: true, ...(storeId ? { storeId } : {}) },
       OR: [
         { status: "PENDING", nextAttemptAt: { lte: now } },
         { status: "SENDING", lockedAt: { lt: new Date(now.getTime() - STALE_MS) } },
