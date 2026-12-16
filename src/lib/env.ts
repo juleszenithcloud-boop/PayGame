@@ -7,6 +7,10 @@ const schema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(1),
   API_KEY_PEPPER: z.string().min(32),
   ADMIN_SECRET: z.string().min(16),
+  // Optionnel : sans lui, la route cron répond 503.
+  CRON_SECRET: z.string().min(16).optional(),
+  // Marge après la fin de période avant révocation (le renouvellement Stripe arrive avec du retard).
+  SUBSCRIPTION_GRACE_SECONDS: z.coerce.number().int().min(0).default(259_200),
   DELIVERY_LOCK_SECONDS: z.coerce.number().int().positive().default(120),
   DELIVERY_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
 });
