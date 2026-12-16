@@ -104,8 +104,10 @@ export async function markOrderPaid(
 
   const order = await tx.order.findUniqueOrThrow({
     where: { id: args.orderId },
-    include: { player: true, items: { include: { package: true } } },
+    include: { player: true, recipient: true, items: { include: { package: true } } },
   });
+  // Un cadeau est livré au bénéficiaire ; l'acheteur reste sur la commande (paiement, litiges).
+  const beneficiary = order.recipient ?? order.player;
 
   if (order.couponId) {
     await tx.coupon.update({ where: { id: order.couponId }, data: { usedCount: { increment: 1 } } });
@@ -127,7 +129,7 @@ export async function markOrderPaid(
       const end = addInterval(now, pkg.billingInterval, pkg.billingIntervalCount);
       await tx.subscription.create({
         data: {
-          playerId: order.playerId,
+          playerId: beneficiary.id,
           packageId: pkg.id,
           orderId: order.id,
           gatewaySubscriptionId: args.subscriptionRef,
@@ -143,7 +145,7 @@ export async function markOrderPaid(
       packageId: pkg.id,
       storeId: order.storeId,
       trigger: "PURCHASE",
-      player: order.player,
+      player: beneficiary,
       units: item.quantity,
       keyScope: `purchase:${item.id}`,
     });
@@ -181,7 +183,7 @@ export async function refundOrder(tx: Tx, orderId: string): Promise<boolean> {
 
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
-    include: { player: true, items: { include: { package: true } } },
+    include: { player: true, recipient: true, items: { include: { package: true } } },
   });
   await tx.deliveryJob.updateMany({
     where: { orderId: order.id, status: { in: ["QUEUED", "IN_PROGRESS"] }, trigger: "PURCHASE" },
@@ -203,7 +205,7 @@ export async function refundOrder(tx: Tx, orderId: string): Promise<boolean> {
       packageId: item.packageId,
       storeId: order.storeId,
       trigger: "REFUND",
-      player: order.player,
+      player: order.recipient ?? order.player,
       units: 1,
       keyScope: `refund:${item.id}`,
     });
@@ -274,7 +276,7 @@ export async function claimJobs(server: GameServer, onlineIds: ReadonlySet<strin
         },
       ],
     },
-    include: { order: { include: { player: true } } },
+    include: { order: { include: { player: true, recipient: true } } },
     orderBy: { createdAt: "asc" },
     take: limit * 3,
   });
@@ -282,7 +284,7 @@ export async function claimJobs(server: GameServer, onlineIds: ReadonlySet<strin
   const claimed: ClaimedJob[] = [];
   for (const job of candidates) {
     if (claimed.length >= limit) break;
-    const p = job.order.player;
+    const p = job.order.recipient ?? job.order.player;
     if (job.requireOnline) {
       const ids = [p.steamId64, p.license, p.uuid].filter((v): v is string => !!v);
       if (!ids.some((id) => onlineIds.has(id))) continue;

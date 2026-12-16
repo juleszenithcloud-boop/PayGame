@@ -11,7 +11,7 @@ const MODELS: Model[] = ["order", "orderItem", "player", "package", "packageComm
 // Relations : `one` = clé étrangère sur la ligne ; `many` = clé étrangère sur les enfants.
 const RELATIONS: Record<string, Record<string, { model: Model; fk: string; many?: boolean }>> = {
   deliveryJob: { order: { model: "order", fk: "orderId" }, server: { model: "gameServer", fk: "serverId" } },
-  order: { player: { model: "player", fk: "playerId" }, items: { model: "orderItem", fk: "orderId", many: true } },
+  order: { player: { model: "player", fk: "playerId" }, recipient: { model: "player", fk: "recipientId" }, items: { model: "orderItem", fk: "orderId", many: true } },
   orderItem: { package: { model: "package", fk: "packageId" } },
   package: { commands: { model: "packageCommand", fk: "packageId", many: true }, servers: { model: "packageServer", fk: "packageId", many: true } },
   subscription: { player: { model: "player", fk: "playerId" } },

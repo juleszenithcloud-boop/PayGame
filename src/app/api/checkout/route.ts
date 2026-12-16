@@ -22,6 +22,8 @@ const bodySchema = z.object({
   idempotencyKey: z.string().min(8).max(100).optional(),
   customerEmail: z.string().email().optional(),
   player: playerSchema,
+  // Cadeau : bénéficiaire distinct de l'acheteur.
+  recipient: playerSchema.optional(),
   items: z
     .array(z.object({ packageId: z.string().min(1), quantity: z.number().int().min(1).max(99).default(1) }))
     .min(1)
@@ -125,11 +127,26 @@ export async function POST(req: Request) {
         create: { storeId: store.id, username: p.username, steamId64: p.steamId64, license: p.license, uuid: p.uuid },
       });
 
+      let recipientId: string | null = null;
+      if (body.recipient) {
+        const r = body.recipient;
+        if (packages.some((x) => x.type === "WALLET_TOPUP")) {
+          throw new ApiError(422, "Une recharge wallet ne peut pas être offerte", "gift_not_allowed");
+        }
+        const recipient = await db.player.upsert({
+          where: identityWhere(store.id, r),
+          update: {}, // l'acheteur ne renomme pas un autre joueur
+          create: { storeId: store.id, username: r.username, steamId64: r.steamId64, license: r.license, uuid: r.uuid },
+        });
+        recipientId = recipient.id === player.id ? null : recipient.id;
+      }
+
       try {
         order = await db.order.create({
           data: {
             storeId: store.id,
             playerId: player.id,
+            recipientId,
             idempotencyKey,
             gateway,
             subtotalCents: subtotal,
