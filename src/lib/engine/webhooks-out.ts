@@ -1,3 +1,4 @@
+import { isPrivateUrl } from "../private-url";
 import { createHmac } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { db } from "../db";
@@ -53,6 +54,7 @@ export async function emitOrderEvent(client: Client, event: WebhookEvent, orderI
 async function post(url: string, secret: string, event: string, deliveryId: string, body: string) {
   const started = Date.now();
   try {
+    if (process.env.MULTI_STORE === "1" && (await isPrivateUrl(url))) throw new Error("Adresse interne refusée");
     const res = await fetch(url, {
       method: "POST",
       headers: {
