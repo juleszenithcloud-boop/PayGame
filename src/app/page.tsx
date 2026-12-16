@@ -2,6 +2,7 @@ import { Landing } from "@/components/landing/landing";
 import { Shop } from "@/components/shop/shop";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Empty, Notice, Panel } from "@/components/ui/kit";
+import { db } from "@/lib/db";
 import { getCatalog } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     failed = true;
   }
 
-  if (store) return <Shop store={store} current={ref} />;
+  if (store) {
+    const look = await db.store.findUniqueOrThrow({
+      where: { id: store.id },
+      select: { accentColor: true, logoUrl: true, bannerUrl: true, headline: true, tagline: true, customCss: true },
+    });
+    return <Shop store={store} current={ref} look={look} />;
+  }
 
   return (
     <div className="flex min-h-screen flex-col">

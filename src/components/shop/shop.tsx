@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { RememberShop } from "@/components/site/back-to-shop";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
 import { Button, Empty, btn, cx } from "@/components/ui/kit";
+import { rgb, type Appearance } from "@/lib/appearance";
 import { addToCart, removeFromCart } from "./cart";
 import { CartSheet } from "./cart-sheet";
 import { PackCard } from "./pack-card";
@@ -15,7 +16,7 @@ const STEPS = [
   ["Recevez en jeu", "Le serveur exécute la livraison après le paiement."],
 ];
 
-export function Shop({ store, current }: { store: CatalogStore; current?: string }) {
+export function Shop({ store, current, look }: { store: CatalogStore; current?: string; look: Appearance }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [cartError, setCartError] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -37,10 +38,12 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="pg-shop flex min-h-screen flex-col" style={{ "--accent": rgb(look.accentColor) } as React.CSSProperties}>
+      {look.customCss && <style>{look.customCss}</style>}
       <RememberShop slug={store.slug} />
       <SiteHeader
         store={current}
+        logo={look.logoUrl}
         action={
           <Button variant={count ? "solid" : "quiet"} size="sm" className="h-9" onClick={openCart}>
             Panier
@@ -50,12 +53,17 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
       />
 
       <main className="flex-1">
-        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-[1.1fr_1fr]">
+        {look.bannerUrl && <img src={look.bannerUrl} alt="" className="h-48 w-full object-cover sm:h-64" />}
+        <section className="pg-hero mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-[1.1fr_1fr]">
           <div className="min-w-0">
             <h1 className="break-words text-4xl font-extrabold leading-tight sm:text-5xl">
-              {store.name}, <span className="underline decoration-accent decoration-4 underline-offset-8">livré en jeu</span> à la seconde près.
+              {look.headline || (
+                <>
+                  {store.name}, <span className="underline decoration-accent decoration-4 underline-offset-8">livré en jeu</span> à la seconde près.
+                </>
+              )}
             </h1>
-            <p className="mt-4 max-w-xl text-lg text-dim">Grades, abonnements et crédits. Payez, le serveur s'occupe du reste.</p>
+            <p className="mt-4 max-w-xl text-lg text-dim">{look.tagline || "Grades, abonnements et crédits. Payez, le serveur s'occupe du reste."}</p>
             <a href="#packs" className={cx(btn("solid"), "mt-6 h-12 px-6")}>Voir les packs</a>
           </div>
           <ol aria-label="Comment ça marche" className="rounded-xl bg-soft p-3">
@@ -73,7 +81,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
           </ol>
         </section>
 
-        <section id="packs" className="scroll-mt-32 bg-raised">
+        <section id="packs" className="pg-packs scroll-mt-32 bg-raised">
           <div className="mx-auto max-w-7xl px-4 pb-16 pt-10">
             <h2 className="text-3xl font-extrabold">Les packs</h2>
         <div className="flex flex-wrap items-center justify-between gap-3 py-6">

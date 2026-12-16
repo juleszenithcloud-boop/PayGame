@@ -8,7 +8,7 @@ import { useApi } from "./use-api";
 const GROUPS: [string, [string, string][]][] = [
   ["Activité", [["/admin", "Vue d'ensemble"], ["/admin/orders", "Commandes"], ["/admin/wallet", "Wallet"]]],
   ["Catalogue", [["/admin/packages", "Packs"], ["/admin/codes", "Codes"], ["/admin/servers", "Serveurs"]]],
-  ["Réglages", [["/admin/settings", "Paiements"], ["/admin/integrations", "Intégrations"]]],
+  ["Réglages", [["/admin/appearance", "Apparence"], ["/admin/settings", "Paiements"], ["/admin/integrations", "Intégrations"]]],
 ];
 
 /** En-tête, puis navigation dans la page à gauche (en ligne sur mobile). Rien n'est fixé en bas. */

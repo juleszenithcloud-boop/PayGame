@@ -3,12 +3,12 @@ import { BackToShop } from "./back-to-shop";
 import { Brand, Button, Input } from "@/components/ui/kit";
 
 /** En-tête public : marque, boutique, suivi de commande, action (panier). */
-export function SiteHeader({ store, action }: { store?: string; action?: React.ReactNode }) {
+export function SiteHeader({ store, action, logo }: { store?: string; action?: React.ReactNode; logo?: string }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
+    <header className="pg-header sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
       <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 px-4 py-3 lg:grid-cols-[auto_1fr_1fr_auto]">
         <Link href="/">
-          <Brand />
+          {logo ? <img src={logo} alt="Accueil" className="h-9 max-w-40 object-contain" /> : <Brand />}
         </Link>
         <div className="justify-self-end lg:order-last">{action}</div>
         <form action="/" method="get" className="col-span-2 flex min-w-0 gap-2 sm:col-span-1 lg:max-w-xs">

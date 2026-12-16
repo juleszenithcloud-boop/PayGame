@@ -21,7 +21,7 @@ export function PackCard({ pkg, quantity, onAdd, onOpenCart }: { pkg: CatalogPac
   );
 
   return (
-    <li className={cx("flex flex-col rounded-lg border bg-panel", quantity ? "border-accent" : "border-line")}>
+    <li className={cx("pg-pack flex flex-col rounded-lg border bg-panel", quantity ? "border-accent" : "border-line")}>
       <div className="flex items-center justify-between gap-3 px-5 pt-5 text-xs font-bold">
         <span className="min-w-0 truncate text-dim" title={pkg.categoryName}>{pkg.categoryName}</span>
         <span className={cx("shrink-0 font-medium", recurring ? "text-amber" : "text-accent")}>{TYPE_LABEL[pkg.type]}</span>

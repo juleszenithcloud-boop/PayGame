@@ -94,6 +94,12 @@ model Store {
   slug            String           @unique
   name            String
   currency        String           @default("EUR")
+  accentColor     String           @default("#ff1e8a")
+  logoUrl         String           @default("")
+  bannerUrl       String           @default("")
+  headline        String           @default("")
+  tagline         String           @default("")
+  customCss       String           @default("")
   enabledGateways PaymentGateway[] @default([STRIPE])
   ownerId         String
   createdAt       DateTime         @default(now())
