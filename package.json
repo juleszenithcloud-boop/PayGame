@@ -13,7 +13,9 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:integration": "vitest run .integration.test.ts",
-    "cron:expire": "tsx --env-file=.env scripts/expire-subscriptions.ts"
+    "cron:expire": "tsx --env-file=.env scripts/expire-subscriptions.ts",
+    "db:demo": "tsx --env-file=.env scripts/demo-data.ts",
+    "db:demo:clean": "tsx --env-file=.env scripts/demo-data.ts --clean"
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",
