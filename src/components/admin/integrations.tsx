@@ -61,7 +61,7 @@ export function WebhookForm({ events }: { events: readonly string[] }) {
         <fieldset className="grid gap-2 sm:grid-cols-2">
           <legend className="mb-1.5 text-xs font-semibold text-accent">Événements</legend>
           {events.map((ev) => (
-            <label key={ev} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 font-mono text-xs has-[:checked]:border-primary/40 has-[:checked]:bg-blue-50">
+            <label key={ev} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 font-mono text-xs has-[:checked]:border-primary/40 has-[:checked]:bg-primary/15">
               <Checkbox checked={selected.includes(ev)} onChange={(e) => setSelected(e.target.checked ? [...selected, ev] : selected.filter((x) => x !== ev))} />
               {ev}
             </label>
@@ -87,7 +87,7 @@ export function ActionButton(props: { path: string; method: string; body?: unkno
       >
         {props.label}
       </Button>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-400">{error}</span>}
     </span>
   );
 }

@@ -9,7 +9,7 @@ export function LogoutButton() {
     <button
       type="button"
       disabled={busy}
-      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-50"
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
       onClick={async () => {
         await call("logout", "POST", undefined, false);
         router.replace("/admin/login");

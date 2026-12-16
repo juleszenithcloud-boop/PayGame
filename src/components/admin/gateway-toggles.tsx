@@ -30,7 +30,7 @@ export function GatewayToggles({ rows }: { rows: GatewayRow[] }) {
           return (
             <Card key={r.id} className="flex flex-col gap-3 p-5">
               <div className="flex items-center justify-between">
-                <span className="grid size-10 place-items-center rounded-lg bg-blue-50 text-primary"><Icon className="size-5" aria-hidden /></span>
+                <span className="grid size-10 place-items-center rounded-lg bg-primary/15 text-primary"><Icon className="size-5" aria-hidden /></span>
                 <Badge variant={r.configured ? "success" : "warning"}>{r.configured ? "Configuré" : "Non configuré"}</Badge>
               </div>
               <p className="font-heading font-bold text-accent">{r.label}</p>

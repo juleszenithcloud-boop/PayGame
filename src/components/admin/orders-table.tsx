@@ -69,7 +69,7 @@ function OrderDetails({ o }: { o: Order }) {
                 <StatusBadge status={j.status} />
                 <span className="text-xs text-muted-foreground">{j.server.name} · {j.attempts} tentative(s)</span>
               </div>
-              <p className="break-all rounded-md bg-stone-100 px-2 py-1.5 font-mono text-xs">{j.command}</p>
+              <p className="break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs">{j.command}</p>
               <p className="text-xs text-muted-foreground">{j.trigger} · livré : {fmt(j.deliveredAt)}</p>
               {j.executionLog && <p className="whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground">{j.executionLog}</p>}
               {j.status === "FAILED" && <RetryButton jobId={j.id} />}
@@ -101,7 +101,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
               <p className="max-w-36 truncate text-sm font-medium text-foreground sm:max-w-60">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
               <span className="mt-1 inline-block sm:hidden"><StatusBadge status={o.status} /></span>
               {o.recipient && (
-                <p className="flex items-center gap-1 text-sm font-medium text-amber-700">
+                <p className="flex items-center gap-1 text-sm font-medium text-amber-300">
                   <Gift className="size-3" aria-hidden /> pour {o.recipient.username}
                 </p>
               )}

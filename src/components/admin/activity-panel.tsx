@@ -26,8 +26,8 @@ function RevenueBars({ days, currency }: { days: Day[]; currency: string }) {
           {week.map((d) => (
             <li key={d.label} className="flex flex-col items-center gap-1.5" title={`${d.label} : ${formatPrice(d.cents, currency)}`}>
               <span className="font-mono text-xs font-semibold text-accent">{d.cents ? short(d.cents) : "–"}</span>
-              <div className="flex h-28 w-full max-w-7 items-end overflow-hidden rounded-full bg-stone-100" aria-hidden>
-                <div className="w-full rounded-full bg-primary" style={{ height: d.cents ? `${Math.max((d.cents / max) * 100, 18)}%` : 0 }} />
+              <div className="flex h-28 w-full max-w-7 items-end overflow-hidden rounded-full bg-white/[0.04] ring-1 ring-inset ring-white/5" aria-hidden>
+                <div className="w-full rounded-full bg-gradient-to-t from-primary to-violet shadow-glow" style={{ height: d.cents ? `${Math.max((d.cents / max) * 100, 18)}%` : 0 }} />
               </div>
               <span className="font-mono text-xs text-muted-foreground">{d.label.slice(0, 2)}</span>
               <span className="sr-only">{formatPrice(d.cents, currency)}</span>
@@ -52,7 +52,7 @@ function Shares({ title, shares, empty }: { title: string; shares: Share[]; empt
               <span className="font-medium text-accent">{s.label}</span>
               <span className="font-mono text-sm font-semibold text-accent">{s.value} · {Math.round((s.value / total) * 100)} %</span>
             </p>
-            <div className="mt-1 h-2 rounded-full bg-stone-100">
+            <div className="mt-1 h-2 rounded-full bg-muted">
               <div className={`h-full rounded-full ${s.color}`} style={{ width: `${(s.value / total) * 100}%` }} />
             </div>
           </li>
@@ -86,14 +86,14 @@ export function ActivityPanel({ days, currency, payments, deliveries, failed, fa
         <CardHeader><CardTitle><Truck /> Livraisons à traiter</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {failed.length === 0 ? (
-            <p className="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800">
+            <p className="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-400">
               <CircleCheck className="size-4" aria-hidden /> Aucune livraison en échec.
             </p>
           ) : (
             failed.map((j) => (
-              <div key={j.id} className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50/60 px-3 py-2">
+              <div key={j.id} className="flex items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-accent"><TriangleAlert className="size-3.5 text-red-700" aria-hidden />{j.player}</p>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-accent"><TriangleAlert className="size-3.5 text-red-400" aria-hidden />{j.player}</p>
                   <p className="truncate text-sm text-muted-foreground">{j.server}</p>
                 </div>
                 <RetryButton jobId={j.id} />

@@ -11,7 +11,7 @@ export function RetryButton({ jobId, iconOnly }: { jobId: string; iconOnly?: boo
       <Button size={iconOnly ? "icon" : "sm"} variant="outline" aria-label="Relancer la livraison" title="Relancer la livraison" disabled={busy} onClick={() => call(`jobs/${jobId}/retry`, "POST")}>
         <RotateCcw />{!iconOnly && (busy ? " …" : " Relancer")}
       </Button>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-red-400">{error}</span>}
     </span>
   );
 }

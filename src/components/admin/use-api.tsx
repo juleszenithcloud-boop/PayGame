@@ -44,7 +44,7 @@ export function useAdminApi() {
 
 export function ErrorLine({ error }: { error: string | null }) {
   return error ? (
-    <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-400">
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       {error}
     </p>

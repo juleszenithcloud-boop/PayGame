@@ -28,39 +28,42 @@ type StoreInfo = { name: string; slug: string } | null;
 function SidebarBody({ store, onNavigate }: { store: StoreInfo; onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-accent px-3 pb-20 pt-5 text-white">
+    <div className="flex h-full flex-col overflow-y-auto border-r border-border bg-sidebar/95 px-3 pb-8 pt-5 text-foreground backdrop-blur">
       <div className="px-3">
         <Link href="/admin" onClick={onNavigate}>
           <Logo inverted />
         </Link>
-        <p className="mt-2 truncate text-xs text-white/60">
+        <p className="mt-2 truncate text-xs text-muted-foreground">
           {store ? <>{store.name} · <span className="font-mono">{store.slug}</span></> : "Boutique à configurer"}
         </p>
       </div>
 
-      <nav className="mt-7 flex flex-col gap-1" aria-label="Navigation admin">
-        {NAV.map((item) => {
+      <nav className="mt-8 flex flex-col gap-1" aria-label="Navigation admin">
+        {NAV.map((item, i) => {
+          const group = ({ 0: "Activité", 2: "Catalogue", 4: "Configuration" } as Record<number, string>)[i];
           const active = isActive(path, item);
           return (
+            <div key={item.href}>
+            {group && <p className={cn("mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70", i > 0 && "mt-4")}>{group}</p>}
             <Link
-              key={item.href}
               href={item.href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                active ? "bg-primary text-white shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white",
+                active ? "bg-primary/15 text-white shadow-[inset_2px_0_0_hsl(var(--primary))] ring-1 ring-primary/30" : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
               )}
             >
-              <item.icon className="size-4" aria-hidden />
+              <item.icon className={cn("size-4", active && "text-blue-300")} aria-hidden />
               {item.label}
             </Link>
+            </div>
           );
         })}
       </nav>
 
-      <div className="mt-auto space-y-1 border-t border-white/10 pt-4">
-        <Link href={store ? `/?store=${store.slug}` : "/"} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/65 hover:bg-white/10 hover:text-white">
+      <div className="mt-auto space-y-1 border-t border-border pt-4">
+        <Link href={store ? `/?store=${store.slug}` : "/"} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-white/[0.05] hover:text-foreground">
           <ExternalLink className="size-4" aria-hidden /> Voir la boutique
         </Link>
         <LogoutButton />
@@ -74,13 +77,13 @@ export function SectionTabs() {
   const tabs = NAV.find((n) => n.tabs && isActive(path, n))?.tabs;
   if (!tabs) return null;
   return (
-    <nav aria-label="Sous-section" className="inline-flex gap-1 rounded-lg border border-border bg-stone-100 p-1">
+    <nav aria-label="Sous-section" className="inline-flex gap-1 rounded-lg border border-border bg-black/30 p-1">
       {tabs.map(([href, label]) => (
         <Link
           key={href}
           href={href}
           aria-current={path.startsWith(href) ? "page" : undefined}
-          className={cn("rounded-md px-3 py-1.5 text-sm font-semibold", path.startsWith(href) ? "bg-card text-primary shadow-xs" : "text-muted-foreground hover:text-accent")}
+          className={cn("rounded-md px-3 py-1.5 text-sm font-semibold", path.startsWith(href) ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground")}
         >
           {label}
         </Link>
@@ -96,7 +99,7 @@ export function AdminSidebar({ store }: { store: StoreInfo }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
         <SidebarBody store={store} />
       </aside>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-sidebar/90 px-4 backdrop-blur py-3 lg:hidden">
         <Link href="/admin">
           <Logo />
         </Link>
@@ -106,7 +109,7 @@ export function AdminSidebar({ store }: { store: StoreInfo }) {
               <Menu />
             </Button>
           </DialogTrigger>
-          <SheetContent title="Menu" side="left" className="w-72 border-0 bg-accent [&>button:last-child]:text-white">
+          <SheetContent title="Menu" side="left" className="w-72 border-0 bg-sidebar">
             <SidebarBody store={store} onNavigate={() => setOpen(false)} />
           </SheetContent>
         </Dialog>
