@@ -1,44 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, CreditCard, Gamepad2, Gift, Loader2, Server, X } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { formatPrice } from "./shop/format";
+import { Panel, Status, cx } from "@/components/ui/kit";
 import type { PublicOrder } from "@/lib/order-status";
+import { formatPrice } from "./shop/format";
 
-const HINT: Record<PublicOrder["status"], string> = {
-  PENDING: "La passerelle n'a pas encore confirmé le paiement.",
-  PAID: "Vos livraisons sont dans la file du serveur de jeu.",
-  DELIVERED: "Tout a été exécuté sur le serveur de jeu.",
-  PARTIALLY_DELIVERED: "Certaines livraisons ont échoué : contactez le support.",
-  REFUNDED: "Cette commande a été remboursée.",
-  DISPUTED: "Un litige est ouvert sur ce paiement.",
-};
-
-type State = "done" | "current" | "error" | "todo";
-
-function steps(order: PublicOrder): { label: string; icon: typeof Check; state: State }[] {
-  const s = order.status;
-  const paid: State = s === "PENDING" ? "current" : s === "REFUNDED" || s === "DISPUTED" ? "error" : "done";
-  const failed = s === "PARTIALLY_DELIVERED" || order.deliveries.some((d) => d.status === "FAILED");
-  const queued: State = s === "DELIVERED" || s === "PARTIALLY_DELIVERED" ? "done" : s === "PAID" ? "current" : "todo";
-  const delivered: State = s === "DELIVERED" ? "done" : failed && paid === "done" ? "error" : "todo";
+function steps(o: PublicOrder) {
+  const paid = !["PENDING", "REFUNDED", "DISPUTED"].includes(o.status);
+  const delivered = o.status === "DELIVERED";
+  const failed = o.status === "PARTIALLY_DELIVERED" || o.deliveries.some((d) => d.status === "FAILED");
   return [
-    { label: "Paiement validé", icon: CreditCard, state: paid },
-    { label: "En file serveur", icon: Server, state: queued },
-    { label: "Livré en jeu", icon: Gamepad2, state: delivered },
+    { label: "Paiement validé", done: paid, note: o.status === "PENDING" ? "En attente de la confirmation de la passerelle." : null },
+    { label: "En file sur le serveur", done: delivered || o.status === "PARTIALLY_DELIVERED", note: o.status === "PAID" ? "Le serveur de jeu va récupérer votre commande." : null },
+    { label: "Livré en jeu", done: delivered, note: failed ? "Une livraison a échoué : contactez le support." : null },
   ];
 }
 
-const DOT: Record<State, string> = {
-  done: "border-emerald-600 bg-emerald-600 text-white",
-  current: "border-primary text-blue-400",
-  error: "border-red-500 bg-red-500/15 text-red-300",
-  todo: "border-border bg-card text-muted-foreground",
-};
-
-/** Rafraîchit l'état tant que la commande peut encore évoluer. */
 export function OrderTracker({ initial }: { initial: PublicOrder }) {
   const [order, setOrder] = useState(initial);
   const live = order.status === "PENDING" || order.status === "PAID";
@@ -53,67 +30,42 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
     return () => clearInterval(timer);
   }, [live, order.id]);
 
-  const done = order.deliveries.filter((d) => d.status === "DELIVERED").length;
   return (
-    <Card aria-live="polite">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
-        <StatusBadge status={order.status} />
-        {live && (
-          <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" aria-hidden /> Actualisation automatique
-          </span>
-        )}
-        <p className="w-full text-sm text-muted-foreground">{HINT[order.status]}</p>
-      </div>
-
-      <ol className="flex flex-col gap-4 p-5 sm:flex-row sm:gap-0">
-        {steps(order).map((step, i, all) => {
-          const Icon = step.state === "done" ? Check : step.state === "error" ? X : step.icon;
-          return (
-            <li key={step.label} className="relative flex flex-1 items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
-              {i < all.length - 1 && (
-                <span aria-hidden className={`absolute left-[calc(50%+1.5rem)] top-5 hidden h-1 w-[calc(100%-3rem)] rounded-full sm:block ${step.state === "done" ? "bg-emerald-500" : "bg-muted"}`} />
-              )}
-              <span className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${DOT[step.state]}`}>
-                <Icon className="size-4" aria-hidden />
+    <div className="space-y-4" aria-live="polite">
+      <Panel title="Avancement" aside={<Status value={order.status} />}>
+        <ol className="space-y-4 p-4">
+          {steps(order).map((s, i) => (
+            <li key={s.label} className="flex gap-3">
+              <span className={cx("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs", s.done ? "border-ok text-ok" : "border-edge text-dim")}>
+                {s.done ? "✓" : i + 1}
               </span>
-              <p className={`text-sm font-semibold ${step.state === "todo" ? "text-muted-foreground" : "text-accent"}`}>
-                {step.label}
-                <span className="sr-only"> ({{ done: "terminé", current: "en cours", error: "en erreur", todo: "à venir" }[step.state]})</span>
-              </p>
+              <div>
+                <p className={cx("text-sm font-medium", !s.done && "text-dim")}>{s.label}<span className="sr-only">{s.done ? " : fait" : " : à venir"}</span></p>
+                {s.note && <p className="text-xs text-dim">{s.note}</p>}
+              </div>
             </li>
-          );
-        })}
-      </ol>
-
-      {order.deliveries.length > 0 && (
-        <div className="border-t border-border p-5">
-          <p className="mb-2 flex justify-between text-sm font-semibold text-accent">
-            Livraisons <span className="font-mono">{done}/{order.deliveries.length}</span>
-          </p>
-          <ul className="space-y-1.5">
+          ))}
+        </ol>
+        {order.deliveries.length > 0 && (
+          <ul className="border-t border-line px-4 py-3">
             {order.deliveries.map((d, i) => (
-              <li key={i} className="flex items-center justify-between text-sm">
-                <span>Livraison {i + 1}</span>
-                <StatusBadge status={d.status} />
+              <li key={i} className="flex justify-between gap-3 py-1 text-sm">
+                <span className="text-dim">Livraison {i + 1}</span>
+                <Status value={d.status} />
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      <div className="rounded-b-lg border-t border-border bg-background p-5 text-sm">
-        <p className="font-semibold text-accent">{order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
-        {order.giftFor && (
-          <p className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-            <Gift className="size-4" aria-hidden /> Cadeau pour {order.giftFor}
-          </p>
         )}
-        <div className="mt-2 flex justify-between gap-3 font-mono text-xs">
-          <span className="break-all text-muted-foreground">{order.id}</span>
-          <span className="font-semibold text-accent">{formatPrice(order.totalCents, order.currency)}</span>
+      </Panel>
+      <Panel title="Commande">
+        <div className="space-y-2 p-4 text-sm">
+          {order.items.map((i) => <p key={i.name} className="break-words">{i.quantity}× {i.name}</p>)}
+          {order.giftFor && <p className="text-amber">Cadeau pour {order.giftFor}</p>}
+          <p className="flex justify-between gap-3 border-t border-line pt-2"><span className="text-dim">Total</span><span className="font-mono font-semibold">{formatPrice(order.totalCents, order.currency)}</span></p>
+          <p className="break-all font-mono text-xs text-dim">{order.id}</p>
         </div>
-      </div>
-    </Card>
+      </Panel>
+      {live && <p className="text-xs text-dim">La page s'actualise automatiquement.</p>}
+    </div>
   );
 }
