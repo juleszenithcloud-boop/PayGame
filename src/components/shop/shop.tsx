@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { SiteFooter, SiteHeader } from "@/components/site/chrome";
-import { Button, Empty, cx } from "@/components/ui/kit";
+import { Button, Empty, btn, cx } from "@/components/ui/kit";
 import { addToCart, removeFromCart } from "./cart";
 import { CartSheet } from "./cart-sheet";
 import { PackCard } from "./pack-card";
@@ -42,18 +42,38 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
         action={
           <Button variant={count ? "solid" : "quiet"} size="sm" className="h-9" onClick={openCart}>
             Panier
-            <span className="min-w-6 rounded bg-black/30 px-1.5 text-center font-mono text-xs">{count}</span>
+            <span className="min-w-6 rounded-full bg-ink/10 px-1.5 text-center font-mono text-xs">{count}</span>
           </Button>
         }
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16">
-        <div className="border-b border-line py-10">
-          <p className="text-sm text-accent">Boutique officielle</p>
-          <h1 className="mt-1 break-words text-3xl font-bold sm:text-4xl">{store.name}</h1>
-          <p className="mt-2 max-w-xl text-dim">Soutenez le serveur. Vos avantages arrivent directement en jeu.</p>
-        </div>
+      <main className="flex-1">
+        <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 md:grid-cols-[1.1fr_1fr]">
+          <div className="min-w-0">
+            <h1 className="break-words text-4xl font-extrabold leading-tight sm:text-5xl">
+              {store.name}, livré en jeu <span className="text-accent">automatiquement.</span>
+            </h1>
+            <p className="mt-4 max-w-xl text-lg text-dim">Grades, abonnements et crédits. Payez, le serveur s'occupe du reste.</p>
+            <a href="#packs" className={cx(btn("solid"), "mt-6 h-12 px-6")}>Voir les packs</a>
+          </div>
+          <ol aria-label="Comment ça marche" className="rounded-xl bg-soft p-3">
+            <li className="rounded-lg border border-line bg-bg px-5">
+              {STEPS.map(([title, text], i) => (
+                <div key={title} className="flex gap-4 border-t border-line py-4 first:border-0">
+                  <span className="h-fit rounded-full bg-soft px-2.5 font-mono text-xs font-bold text-accent">0{i + 1}</span>
+                  <div>
+                    <p className="font-bold">{title}</p>
+                    <p className="text-sm text-dim">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </li>
+          </ol>
+        </section>
 
+        <section id="packs" className="scroll-mt-32 bg-raised">
+          <div className="mx-auto max-w-7xl px-4 pb-16 pt-10">
+            <h2 className="text-3xl font-extrabold">Les packs</h2>
         <div className="flex flex-wrap items-center justify-between gap-3 py-6">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Catégories">
             {[null, ...categories].map((c) => (
@@ -62,7 +82,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={cx("h-9 rounded-md border px-3 text-sm", category === c ? "border-accent bg-raised" : "border-line text-dim hover:text-ink")}
+                className={cx("h-9 rounded-full border px-4 text-sm font-bold", category === c ? "border-accent bg-accent text-white" : "border-edge bg-bg text-dim hover:text-ink")}
               >
                 {c ?? "Tout"}
               </button>
@@ -83,17 +103,7 @@ export function Shop({ store, current }: { store: CatalogStore; current?: string
           </ul>
         )}
 
-        <section aria-label="Comment ça marche" className="mt-16 border-t border-line pt-8">
-          <h2 className="text-lg font-bold">Comment ça marche</h2>
-          <ol className="mt-4 grid gap-6 sm:grid-cols-3">
-            {STEPS.map(([title, text], i) => (
-              <li key={title}>
-                <p className="font-mono text-sm text-accent">0{i + 1}</p>
-                <p className="mt-1 font-medium">{title}</p>
-                <p className="text-sm text-dim">{text}</p>
-              </li>
-            ))}
-          </ol>
+          </div>
         </section>
       </main>
 

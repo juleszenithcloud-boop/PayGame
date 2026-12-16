@@ -4,7 +4,7 @@ import { Brand, Button, Input } from "@/components/ui/kit";
 /** En-tête public : marque, boutique, suivi de commande, action (panier). */
 export function SiteHeader({ store, action }: { store?: string; action?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-panel">
+    <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-6 gap-y-2 px-4 py-3 lg:grid-cols-[auto_1fr_1fr_auto]">
         <Link href="/">
           <Brand />

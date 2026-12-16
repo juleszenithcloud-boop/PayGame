@@ -22,12 +22,12 @@ export function PackCard({ pkg, quantity, onAdd, onOpenCart }: { pkg: CatalogPac
 
   return (
     <li className={cx("flex flex-col rounded-lg border bg-panel", quantity ? "border-accent" : "border-line")}>
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-xs">
+      <div className="flex items-center justify-between gap-3 px-5 pt-5 text-xs font-bold">
         <span className="min-w-0 truncate text-dim" title={pkg.categoryName}>{pkg.categoryName}</span>
         <span className={cx("shrink-0 font-medium", recurring ? "text-amber" : "text-accent")}>{TYPE_LABEL[pkg.type]}</span>
       </div>
-      <div className="flex-1 px-5 py-5">
-        <h3 className="break-words text-xl font-bold">{pkg.name}</h3>
+      <div className="flex-1 px-5 pb-5 pt-3">
+        <h3 className="break-words text-xl font-extrabold">{pkg.name}</h3>
         {pkg.description && <p className="mt-2 text-sm text-dim">{pkg.description}</p>}
         <button type="button" onClick={() => details.current?.showModal()} className="mt-3 text-sm text-accent hover:underline">
           Détails<span className="sr-only"> de {pkg.name}</span>
@@ -38,10 +38,10 @@ export function PackCard({ pkg, quantity, onAdd, onOpenCart }: { pkg: CatalogPac
         <div className="grid">{action}</div>
       </div>
 
-      <dialog ref={details} aria-label={pkg.name} className="w-[calc(100%-2rem)] max-w-md rounded-lg border border-edge bg-panel p-0 text-ink backdrop:bg-black/70">
+      <dialog ref={details} aria-label={pkg.name} className="w-[calc(100%-2rem)] max-w-md rounded-lg border border-edge bg-panel p-0 text-ink backdrop:bg-ink/50">
         <div className="space-y-4 p-6">
           <div className="flex items-start justify-between gap-4">
-            <h3 className="break-words text-xl font-bold">{pkg.name}</h3>
+            <h3 className="break-words text-xl font-extrabold">{pkg.name}</h3>
             <Button size="sm" onClick={() => details.current?.close()}>Fermer</Button>
           </div>
           {pkg.description && <p className="text-sm text-dim">{pkg.description}</p>}

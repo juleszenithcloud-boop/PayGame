@@ -110,7 +110,7 @@ export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet
   const close = (e: React.MouseEvent<HTMLButtonElement>) => e.currentTarget.closest("dialog")?.close();
 
   return (
-    <dialog ref={ref} aria-label="Panier" className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-md flex-col border-l border-edge bg-panel p-0 text-ink backdrop:bg-black/70 open:flex">
+    <dialog ref={ref} aria-label="Panier" className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-md flex-col border-l border-edge bg-panel p-0 text-ink backdrop:bg-ink/50 open:flex">
       <header className="shrink-0 border-b border-line px-5 pt-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Votre panier</h2>
@@ -202,7 +202,7 @@ export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet
                   <div className="space-y-2">
                     {methods.map((m) => (
                       <label key={m} className={cx("flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-sm", selected === m ? "border-accent bg-raised" : "border-line")}>
-                        <input type="radio" name="gateway" className="accent-[#4d7cff]" checked={selected === m} onChange={() => setMethod(m)} />
+                        <input type="radio" name="gateway" className="accent-[#e5146f]" checked={selected === m} onChange={() => setMethod(m)} />
                         {METHODS[m] ?? m}
                       </label>
                     ))}
