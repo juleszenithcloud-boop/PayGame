@@ -1,16 +1,12 @@
-import { History, KeyRound, Webhook } from "lucide-react";
-import { ActionButton, ApiKeyForm, WebhookForm } from "@/components/admin/integrations";
-import { StoreSetup } from "@/components/admin/store-setup";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState, PageHeader } from "@/components/ui/page";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { ActionButton } from "@/components/admin/actions";
+import { ApiKeyForm, StoreSetup, WebhookForm } from "@/components/admin/forms";
+import { Dot, Empty, PageTitle, Panel, Status } from "@/components/ui/kit";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
 import { WEBHOOK_EVENTS } from "@/lib/engine/webhooks-out";
 
-const fmt = (d: Date | null) => (d ? d.toLocaleString("fr-FR") : "jamais");
+const fmt = (d: Date | null) => d?.toLocaleString("fr-FR") ?? "jamais";
 
 export default async function AdminIntegrationsPage() {
   await requireAdminPage();
@@ -30,92 +26,72 @@ export default async function AdminIntegrationsPage() {
 
   return (
     <>
-      <PageHeader title="Intégrations" description="Branchez un bot, un overlay ou votre site à la boutique." />
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle><KeyRound /> Clés API v1</CardTitle>
-            <CardDescription>Lecture des packs, commandes d'un joueur et statistiques.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ApiKeyForm />
-            {keys.length === 0 ? (
-              <EmptyState className="rounded-lg border border-dashed border-border" icon={KeyRound} title="Aucune clé API" description="Créez une clé, puis envoyez-la dans l'en-tête Authorization: Bearer." />
-            ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border">
-                {keys.map((k) => (
-                  <li key={k.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-2 text-sm font-semibold text-accent">
-                        <span className="truncate">{k.name}</span>
-                        {k.revokedAt && <Badge variant="danger">Révoquée</Badge>}
-                      </p>
-                      <p className="font-mono text-[11px] text-muted-foreground">…{k.keyHint} · utilisée : {fmt(k.lastUsedAt)}</p>
-                    </div>
-                    {!k.revokedAt && <ActionButton path={`api-keys/${k.id}`} method="DELETE" label="Révoquer" confirmText={`Révoquer « ${k.name} » ?`} danger />}
-                  </li>
-                ))}
-              </ul>
+      <PageTitle title="Intégrations" sub="API en lecture et webhooks signés pour vos bots, overlays ou site." />
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Panel title="Clés API v1">
+          <ApiKeyForm />
+          <ul className="divide-y divide-line border-t border-line">
+            {keys.length === 0 && (
+              <li className="p-4 text-sm text-dim">Aucune clé. Une fois créée, envoyez-la dans <code>Authorization: Bearer</code>.</li>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle><Webhook /> Webhooks sortants</CardTitle>
-            <CardDescription>Notifications signées HMAC lors des paiements et livraisons.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <WebhookForm events={WEBHOOK_EVENTS} />
-            {endpoints.length === 0 ? (
-              <EmptyState className="rounded-lg border border-dashed border-border" icon={Webhook} title="Aucun webhook" description="Ajoutez une URL pour être prévenu dès qu'une commande est payée ou livrée." />
-            ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border">
-                {endpoints.map((e) => (
-                  <li key={e.id} className="space-y-2 px-3 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 break-all font-mono text-xs">{e.url}</p>
-                      <Badge variant={e.active ? "success" : "neutral"}>{e.active ? "Actif" : "Inactif"}</Badge>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-mono text-[11px] text-muted-foreground">{e.events.join(" · ")}</p>
-                      <div className="flex gap-2">
-                        <ActionButton path={`webhooks/${e.id}`} method="PATCH" body={{ active: !e.active }} label={e.active ? "Désactiver" : "Activer"} />
-                        <ActionButton path={`webhooks/${e.id}`} method="DELETE" label="Supprimer" confirmText="Supprimer ce webhook et son journal ?" danger />
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader><CardTitle><History /> Journal des envois</CardTitle></CardHeader>
-        {deliveries.length === 0 ? (
-          <EmptyState icon={History} title="Aucun envoi" description="Les tentatives d'envoi et leurs réponses apparaîtront ici." />
-        ) : (
-          <ul className="mt-4 divide-y divide-border border-t border-border">
-            {deliveries.map((d) => (
-              <li key={d.id} className="px-5 py-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <StatusBadge status={d.status} />
-                    <span className="font-mono">{d.event}</span>
-                    <span className="break-all text-xs text-muted-foreground">→ {d.endpoint.url}</span>
-                  </div>
-                  {d.status === "FAILED" && <ActionButton path={`webhook-deliveries/${d.id}`} method="POST" label="Relancer" />}
+            {keys.map((k) => (
+              <li key={k.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-medium">{k.name}</p>
+                  <p className="text-xs text-dim"><code>…{k.keyHint}</code> · utilisée : {fmt(k.lastUsedAt)}</p>
                 </div>
-                <ul className="mt-1 font-mono text-[11px] text-muted-foreground">
-                  {d.logs.map((l) => <li key={l.id}>{fmt(l.createdAt)} · {l.error ?? `HTTP ${l.httpStatus}`} · {l.durationMs} ms</li>)}
-                </ul>
+                {k.revokedAt ? (
+                  <span className="text-xs text-bad">Révoquée</span>
+                ) : (
+                  <ActionButton path={`api-keys/${k.id}`} method="DELETE" variant="danger" confirm={`Révoquer « ${k.name} » ?`}>Révoquer</ActionButton>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="Webhooks sortants">
+          <WebhookForm events={WEBHOOK_EVENTS} />
+          <ul className="divide-y divide-line border-t border-line">
+            {endpoints.length === 0 && <li className="p-4 text-sm text-dim">Aucun webhook configuré.</li>}
+            {endpoints.map((e) => (
+              <li key={e.id} className="space-y-2 px-4 py-3">
+                <p className="break-all font-mono text-xs">{e.url}</p>
+                <p className="break-words text-xs text-dim">{e.events.join(" · ")}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Dot tone={e.active ? "bg-ok" : "bg-dim"}>{e.active ? "Actif" : "Inactif"}</Dot>
+                  <div className="flex gap-2">
+                    <ActionButton path={`webhooks/${e.id}`} method="PATCH" body={{ active: !e.active }}>{e.active ? "Désactiver" : "Activer"}</ActionButton>
+                    <ActionButton path={`webhooks/${e.id}`} method="DELETE" variant="danger" confirm="Supprimer ce webhook et son journal ?">Supprimer</ActionButton>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+      <Panel title="Journal des envois">
+        {deliveries.length === 0 ? (
+          <Empty title="Aucun envoi">Les tentatives et leurs réponses apparaîtront ici.</Empty>
+        ) : (
+          <ul className="divide-y divide-line">
+            {deliveries.map((d) => (
+              <li key={d.id} className="space-y-1 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex flex-wrap items-center gap-3">
+                    <Status value={d.status} />
+                    <code className="text-xs">{d.event}</code>
+                  </span>
+                  {d.status === "FAILED" && <ActionButton path={`webhook-deliveries/${d.id}`} method="POST">Relancer</ActionButton>}
+                </div>
+                <p className="break-all font-mono text-xs text-dim">{d.endpoint.url}</p>
+                {d.logs.map((l) => (
+                  <p key={l.id} className="break-words font-mono text-xs text-dim">{fmt(l.createdAt)} · {l.error ?? `HTTP ${l.httpStatus}`} · {l.durationMs} ms</p>
+                ))}
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </Panel>
     </>
   );
 }

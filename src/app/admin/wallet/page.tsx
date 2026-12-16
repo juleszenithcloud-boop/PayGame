@@ -1,15 +1,11 @@
-import { ArrowLeftRight, Coins, Users, Wallet } from "lucide-react";
-import { StoreSetup } from "@/components/admin/store-setup";
+import { StoreSetup } from "@/components/admin/forms";
 import { formatPrice } from "@/components/shop/format";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState, PageHeader, StatCard } from "@/components/ui/page";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Empty, Metrics, PageTitle, Panel, Table, Td, Th, cx } from "@/components/ui/kit";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
 
-const TYPES = { TOPUP: "Recharge", TOPUP_REVERSAL: "Recharge annulée", PURCHASE: "Achat", REFUND: "Remboursement" } as const;
+const TYPES = { TOPUP: "Recharge", TOPUP_REVERSAL: "Recharge annulée", PURCHASE: "Achat", REFUND: "Remboursement" };
 
 export default async function AdminWalletPage() {
   await requireAdminPage();
@@ -25,53 +21,51 @@ export default async function AdminWalletPage() {
 
   return (
     <>
-      <PageHeader title="Wallet Joueurs" description="Soldes prépayés et historique des mouvements." />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard icon={Coins} label="Solde total détenu" value={money(total._sum.walletBalance ?? 0)} hint="Somme des soldes de tous les joueurs" />
-        <StatCard icon={Users} label="Joueurs avec un solde" value={String(players.length)} hint="50 plus gros soldes affichés" />
-      </div>
-      <div className="grid items-start gap-4 xl:grid-cols-[2fr_3fr]">
-        <Card className="overflow-hidden">
-          <CardHeader className="pb-4"><CardTitle><Wallet /> Soldes</CardTitle></CardHeader>
+      <PageTitle title="Wallet des joueurs" />
+      <Metrics items={[{ label: "Solde total détenu", value: money(total._sum.walletBalance ?? 0) }, { label: "Joueurs avec un solde", value: String(players.length) }]} />
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Panel title="Soldes">
           {players.length === 0 ? (
-            <EmptyState icon={Wallet} title="Aucun solde" description="Les soldes apparaissent après une recharge wallet." />
+            <Empty title="Aucun solde">Les soldes apparaissent après une recharge.</Empty>
           ) : (
-            <Table>
-              <TableHeader><tr><TableHead>Joueur</TableHead><TableHead className="text-right">Solde</TableHead></tr></TableHeader>
-              <TableBody>
-                {players.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <p className="font-semibold text-accent">{p.username}</p>
-                      <p className="break-all font-mono text-[11px] text-muted-foreground">{p.steamId64 ?? p.license ?? p.uuid}</p>
-                    </TableCell>
-                    <TableCell className={`text-right font-mono font-semibold ${p.walletBalance < 0 ? "text-red-400" : ""}`}>{money(p.walletBalance)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="divide-y divide-line">
+              {players.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{p.username}</p>
+                    <p className="break-all font-mono text-xs text-dim">{p.steamId64 ?? p.license ?? p.uuid}</p>
+                  </div>
+                  <span className={cx("whitespace-nowrap font-mono text-sm font-semibold", p.walletBalance < 0 && "text-bad")}>{money(p.walletBalance)}</span>
+                </li>
+              ))}
+            </ul>
           )}
-        </Card>
-        <Card className="overflow-hidden">
-          <CardHeader className="pb-4"><CardTitle><ArrowLeftRight /> Derniers mouvements</CardTitle></CardHeader>
+        </Panel>
+        <Panel title="Mouvements">
           {movements.length === 0 ? (
-            <EmptyState icon={ArrowLeftRight} title="Aucun mouvement" description="Recharges, achats et remboursements seront listés ici." />
+            <Empty title="Aucun mouvement" />
           ) : (
             <Table>
-              <TableHeader><tr><TableHead>Type</TableHead><TableHead>Joueur</TableHead><TableHead className="hidden sm:table-cell">Date</TableHead><TableHead className="text-right">Montant</TableHead></tr></TableHeader>
-              <TableBody>
+              <thead>
+                <tr>
+                  <Th>Joueur</Th>
+                  <Th className="text-right">Montant</Th>
+                </tr>
+              </thead>
+              <tbody>
                 {movements.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell><Badge variant={m.amountCents < 0 ? "neutral" : "success"}>{TYPES[m.type]}</Badge></TableCell>
-                    <TableCell className="font-semibold">{m.player.username}</TableCell>
-                    <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">{m.createdAt.toLocaleString("fr-FR")}</TableCell>
-                    <TableCell className={`whitespace-nowrap text-right font-mono font-semibold ${m.amountCents < 0 ? "text-red-400" : "text-emerald-400"}`}>{money(m.amountCents)}</TableCell>
-                  </TableRow>
+                  <tr key={m.id}>
+                    <Td>
+                      <p className="font-medium">{m.player.username}</p>
+                      <p className="text-xs text-dim">{TYPES[m.type]} · {m.createdAt.toLocaleString("fr-FR")}</p>
+                    </Td>
+                    <Td className={cx("whitespace-nowrap text-right font-mono", m.amountCents < 0 ? "text-bad" : "text-ok")}>{money(m.amountCents)}</Td>
+                  </tr>
                 ))}
-              </TableBody>
+              </tbody>
             </Table>
           )}
-        </Card>
+        </Panel>
       </div>
     </>
   );

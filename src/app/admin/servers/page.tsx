@@ -1,30 +1,47 @@
-import { ServerManager, type ServerRow } from "@/components/admin/server-manager";
-import { StoreSetup } from "@/components/admin/store-setup";
-import { PageHeader } from "@/components/ui/page";
+import { ServerCreate, ServerKeyActions, StoreSetup } from "@/components/admin/forms";
+import { Dot, Empty, PageTitle, Panel } from "@/components/ui/kit";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
+
+const GAMES = { GMOD: "Garry's Mod", FIVEM: "FiveM", MINECRAFT: "Minecraft", RUST: "Rust" };
 
 export default async function AdminServersPage() {
   await requireAdminPage();
   const store = await getAdminStore();
   if (!store) return <StoreSetup />;
-
   const servers = await db.gameServer.findMany({ where: { storeId: store.id }, orderBy: { createdAt: "asc" } });
-  const rows: ServerRow[] = servers.map((s) => ({
-    id: s.id,
-    name: s.name,
-    game: s.game,
-    apiKeyHint: s.apiKeyHint,
-    online: s.online && !!s.lastSeenAt && Date.now() - s.lastSeenAt.getTime() < 120_000,
-    revoked: !!s.revokedAt,
-    lastSeenAt: s.lastSeenAt?.toISOString() ?? null,
-  }));
+  const now = Date.now();
 
   return (
     <>
-      <PageHeader title="Serveurs de jeux" description="Chaque serveur récupère ses livraisons avec sa propre clé API." />
-      <ServerManager servers={rows} />
+      <PageTitle title="Serveurs de jeux" sub="Chaque serveur récupère ses livraisons avec sa propre clé." />
+      <Panel>
+        {servers.length === 0 ? (
+          <Empty title="Aucun serveur">Créez un serveur pour obtenir sa clé, puis installez le connecteur.</Empty>
+        ) : (
+          <ul className="divide-y divide-line">
+            {servers.map((s) => {
+              const online = s.online && !!s.lastSeenAt && now - s.lastSeenAt.getTime() < 120_000;
+              return (
+                <li key={s.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="break-words text-sm font-medium">{s.name}</p>
+                    <p className="text-xs text-dim">
+                      {GAMES[s.game]} · clé <code>…{s.apiKeyHint}</code> · vu : {s.lastSeenAt?.toLocaleString("fr-FR") ?? "jamais"}
+                    </p>
+                    <Dot tone={s.revokedAt ? "bg-bad" : online ? "bg-ok" : "bg-dim"}>
+                      {s.revokedAt ? "Révoqué" : online ? "En ligne" : "Hors ligne"}
+                    </Dot>
+                  </div>
+                  <ServerKeyActions id={s.id} name={s.name} revoked={!!s.revokedAt} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+      <ServerCreate />
     </>
   );
 }

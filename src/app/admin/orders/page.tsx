@@ -1,11 +1,7 @@
 import Link from "next/link";
-import { Download, Filter, Receipt, Search } from "lucide-react";
+import { StoreSetup } from "@/components/admin/forms";
 import { ORDER_INCLUDE, OrdersTable } from "@/components/admin/orders-table";
-import { StoreSetup } from "@/components/admin/store-setup";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Input, Label, Select } from "@/components/ui/input";
-import { EmptyState, PageHeader } from "@/components/ui/page";
+import { Button, Empty, Field, Input, PageTitle, Panel, Select, btn } from "@/components/ui/kit";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { ORDER_STATUSES, orderWhere } from "@/lib/admin-orders";
@@ -25,41 +21,25 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Commandes" description={`${orders.length}${orders.length === 50 ? "+" : ""} commande(s)${filtered ? " correspondant au filtre" : ""}.`}>
-        <Button variant="outline" asChild>
-          <a href={exportUrl} download><Download /> Export CSV</a>
-        </Button>
-      </PageHeader>
-
-      <Card className="overflow-hidden">
-        <form method="get" className="flex flex-wrap items-end gap-3 border-b border-border p-4">
-          <div className="min-w-56 flex-1">
-            <Label htmlFor="q">Recherche</Label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden />
-              <Input id="q" name="q" defaultValue={filters.q} placeholder="Pseudo, SteamID64, licence, UUID ou n° de commande" className="pl-9" />
-            </div>
-          </div>
-          <div className="w-44">
-            <Label htmlFor="status">Statut</Label>
-            <Select id="status" name="status" defaultValue={filters.status ?? ""}>
-              <option value="">Tous les statuts</option>
-              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{LABELS[s]}</option>)}
-            </Select>
-          </div>
-          <Button type="submit"><Filter /> Filtrer</Button>
-          {filtered && <Button variant="ghost" asChild><Link href="/admin/orders">Réinitialiser</Link></Button>}
-        </form>
-        {orders.length === 0 ? (
-          <EmptyState
-            icon={Receipt}
-            title={filtered ? "Aucun résultat" : "Aucune commande"}
-            description={filtered ? "Modifiez la recherche ou le statut." : "Les achats de vos joueurs apparaîtront ici."}
-          />
-        ) : (
-          <OrdersTable orders={orders} />
-        )}
-      </Card>
+      <PageTitle title="Commandes" sub={`${orders.length}${orders.length === 50 ? "+" : ""} résultat(s)`}>
+        <a href={exportUrl} download className={btn()}>Exporter en CSV</a>
+      </PageTitle>
+      <form method="get" className="flex flex-wrap items-end gap-3">
+        <Field label="Joueur, identifiant ou n° de commande" className="flex-1 basis-64">
+          <Input name="q" defaultValue={filters.q} />
+        </Field>
+        <Field label="Statut" className="basis-44">
+          <Select name="status" defaultValue={filters.status ?? ""}>
+            <option value="">Tous</option>
+            {ORDER_STATUSES.map((s) => <option key={s} value={s}>{LABELS[s]}</option>)}
+          </Select>
+        </Field>
+        <Button type="submit" variant="solid">Filtrer</Button>
+        {filtered && <Link href="/admin/orders" className={btn()}>Réinitialiser</Link>}
+      </form>
+      <Panel>
+        {orders.length === 0 ? <Empty title={filtered ? "Aucun résultat" : "Aucune commande"} /> : <OrdersTable orders={orders} />}
+      </Panel>
     </>
   );
 }
