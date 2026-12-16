@@ -9,7 +9,7 @@ type Handler<P> = (req: Request, ctx: { params: P }) => Promise<Response>;
 export function admin<P = Record<string, never>>(fn: Handler<P>) {
   return async (req: Request, ctx: { params: Promise<P> }): Promise<Response> => {
     try {
-      if (!isAdminRequest(req)) throw new ApiError(401, "Authentification admin requise", "unauthorized");
+      if (!(await isAdminRequest(req))) throw new ApiError(401, "Authentification admin requise", "unauthorized");
       return await fn(req, { params: await ctx.params });
     } catch (err) {
       return handleError(err);

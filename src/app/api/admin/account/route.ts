@@ -1,8 +1,10 @@
+import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSecretValid } from "@/lib/admin-auth";
 import { admin, requireStore } from "@/lib/admin-api";
+import { setSession } from "@/lib/admin-cookie";
 import { db } from "@/lib/db";
-import { ApiError, json, readJson } from "@/lib/http";
+import { ApiError, readJson } from "@/lib/http";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -28,7 +30,8 @@ export const PATCH = admin(async (req) => {
 
   await db.user.update({
     where: { id: owner.id },
-    data: { email: body.email, ...(body.password && { passwordHash: hashPassword(body.password) }) },
+    data: { email: body.email, ...(body.password && { passwordHash: hashPassword(body.password), sessionsValidAfter: new Date() }) },
   });
-  return json({ ok: true });
+  // Les autres sessions sont coupées ; celle-ci reçoit un nouveau cookie.
+  return setSession(NextResponse.json({ ok: true }), req);
 });

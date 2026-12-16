@@ -3,10 +3,13 @@ import { NextResponse } from "next/server";
 import { isSecretValid } from "@/lib/admin-auth";
 import { setSession } from "@/lib/admin-cookie";
 import { db } from "@/lib/db";
-import { verifyPassword } from "@/lib/password";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { ApiError, clientIp, handleError, readJson } from "@/lib/http";
 
 export const runtime = "nodejs";
+
+// Compare toujours un condensé : le temps de réponse ne révèle pas si l'e-mail existe.
+const DUMMY_HASH = hashPassword("aucun-compte");
 
 // Limiteur anti brute-force en mémoire : 5 essais / minute / IP.
 const attempts = new Map<string, number[]>();
@@ -28,7 +31,7 @@ export async function POST(req: Request) {
       if (!isSecretValid(body.secret)) throw new ApiError(401, "Secret incorrect", "unauthorized");
     } else {
       const user = await db.user.findUnique({ where: { email: body.email.trim().toLowerCase() } });
-      if (!verifyPassword(body.password, user?.passwordHash)) throw new ApiError(401, "E-mail ou mot de passe incorrect", "unauthorized");
+      if (!verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH) || !user?.passwordHash) throw new ApiError(401, "E-mail ou mot de passe incorrect", "unauthorized");
     }
 
     return setSession(NextResponse.json({ ok: true }), req);

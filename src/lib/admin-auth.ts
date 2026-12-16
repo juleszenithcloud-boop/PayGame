@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { db } from "./db";
 import { env } from "./env";
 
 export const ADMIN_COOKIE = "pg_admin";
@@ -28,6 +29,15 @@ export function verifySessionToken(token: string | undefined): boolean {
   return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
+/** Jeton signé, non expiré, et émis après le dernier changement de mot de passe du propriétaire. */
+export async function isSessionLive(token: string | undefined): Promise<boolean> {
+  if (!token || !verifySessionToken(token)) return false;
+  const store = await db.store.findFirst({ orderBy: { createdAt: "asc" }, select: { owner: { select: { sessionsValidAfter: true } } } });
+  const after = store?.owner.sessionsValidAfter;
+  const issuedAt = Number(token.split(".")[0]) - SESSION_TTL_SECONDS;
+  return !after || issuedAt >= Math.floor(after.getTime() / 1000);
+}
+
 function cookieFromHeader(header: string | null): string | undefined {
   return header
     ?.split(";")
@@ -37,14 +47,14 @@ function cookieFromHeader(header: string | null): string | undefined {
 }
 
 /** API : cookie de session OU `Authorization: Bearer <ADMIN_SECRET>` (scripts, curl). */
-export function isAdminRequest(req: Request): boolean {
+export async function isAdminRequest(req: Request): Promise<boolean> {
   const bearer = /^Bearer (.+)$/.exec(req.headers.get("authorization") ?? "")?.[1];
   if (bearer && isSecretValid(bearer)) return true;
-  return verifySessionToken(cookieFromHeader(req.headers.get("cookie")));
+  return isSessionLive(cookieFromHeader(req.headers.get("cookie")));
 }
 
 export async function isAdminSession(): Promise<boolean> {
-  return verifySessionToken((await cookies()).get(ADMIN_COOKIE)?.value);
+  return isSessionLive((await cookies()).get(ADMIN_COOKIE)?.value);
 }
 
 /** Garde de page : à appeler en tête de CHAQUE page /admin (un layout ne suffit pas). */
