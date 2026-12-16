@@ -1,7 +1,8 @@
 import { StoreSetup } from "@/components/admin/store-setup";
 import { RetryButton } from "@/components/admin/retry-button";
 import { CryptoConfirmForm, WalletRefundButton } from "@/components/admin/order-actions";
-import { STATUS_STYLE, card, sectionTitle } from "@/components/admin/ui";
+import { STATUS_STYLE, btnGhost, btnPrimary, card, input, label, sectionTitle } from "@/components/admin/ui";
+import { ORDER_STATUSES, orderWhere } from "@/lib/admin-orders";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { getAdminStore } from "@/lib/admin-api";
 import { db } from "@/lib/db";
@@ -13,17 +14,19 @@ function Badge({ status }: { status: string }) {
 
 const fmt = (d: Date | null) => (d ? d.toLocaleString("fr-FR") : "—");
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   await requireAdminPage();
+  const filters = await searchParams;
+  const filtered = !!(filters.status || filters.q);
   const store = await getAdminStore();
   if (!store) return <StoreSetup />;
 
   const [orders, byStatus, failedJobs] = await Promise.all([
     db.order.findMany({
-      where: { storeId: store.id },
+      where: orderWhere(store.id, filters),
       orderBy: { createdAt: "desc" },
-      take: 30,
-      include: { player: true, items: true, jobs: { include: { server: true }, orderBy: { createdAt: "asc" } } },
+      take: 50,
+      include: { recipient: true, player: true, items: true, jobs: { include: { server: true }, orderBy: { createdAt: "asc" } } },
     }),
     db.order.groupBy({ by: ["status", "gateway"], where: { storeId: store.id }, _count: true, _sum: { totalCents: true } }),
     db.deliveryJob.count({ where: { status: "FAILED", order: { storeId: store.id } } }),
@@ -60,9 +63,27 @@ export default async function AdminOverviewPage() {
       </section>
 
       <section>
-        <h2 className={sectionTitle}>Dernières commandes</h2>
+        <h2 className={sectionTitle}>{filtered ? `Résultats (${orders.length}${orders.length === 50 ? "+" : ""})` : "Dernières commandes"}</h2>
+        <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-56 flex-1">
+            <label htmlFor="q" className={label}>Joueur, identifiant ou n° de commande</label>
+            <input id="q" name="q" defaultValue={filters.q} className={input} />
+          </div>
+          <div>
+            <label htmlFor="status" className={label}>Statut</label>
+            <select id="status" name="status" defaultValue={filters.status ?? ""} className={input}>
+              <option value="">Tous</option>
+              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
+          <button type="submit" className={btnPrimary}>Filtrer</button>
+          {filtered && <a href="/admin" className="pb-2 text-sm underline">Réinitialiser</a>}
+          <a href={`/api/admin/export/orders?${new URLSearchParams({ q: filters.q ?? "", status: filters.status ?? "" })}`} className={btnGhost} download>
+            Export CSV
+          </a>
+        </form>
         {orders.length === 0 ? (
-          <p className="rounded-md bg-muted px-4 py-6 text-center text-sm text-muted-foreground">Aucune commande pour le moment.</p>
+          <p className="rounded-md bg-muted px-4 py-6 text-center text-sm text-muted-foreground">{filtered ? "Aucune commande ne correspond." : "Aucune commande pour le moment."}</p>
         ) : (
           <div className="space-y-3">
             {orders.map((o) => (
@@ -71,6 +92,7 @@ export default async function AdminOverviewPage() {
                   <span className="flex items-center gap-3">
                     <Badge status={o.status} />
                     <span className="font-heading font-semibold">{o.player.username}</span>
+                    {o.recipient && <span className="text-xs text-secondary">→ offert à {o.recipient.username}</span>}
                     <span className="font-mono text-xs text-muted-foreground">{o.id}</span>
                   </span>
                   <span className="flex items-center gap-4 text-sm">

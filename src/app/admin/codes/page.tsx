@@ -1,7 +1,7 @@
 import { CouponForm, CreatorCodeForm } from "@/components/admin/code-forms";
 import { StoreSetup } from "@/components/admin/store-setup";
 import { ToggleButton } from "@/components/admin/toggle-button";
-import { card, sectionTitle } from "@/components/admin/ui";
+import { btnGhost, card, sectionTitle } from "@/components/admin/ui";
 import { getAdminStore } from "@/lib/admin-api";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { db } from "@/lib/db";
@@ -68,6 +68,7 @@ export default async function AdminCodesPage() {
 
       <section className="lg:col-span-2">
         <h2 className={sectionTitle}>Dernières commissions</h2>
+        <a href="/api/admin/export/commissions" className={`${btnGhost} mb-3 inline-block`} download>Export CSV</a>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {recent.length === 0 && <li className="px-5 py-4 text-sm text-muted-foreground">Aucune commission enregistrée.</li>}
           {recent.map((r) => (
