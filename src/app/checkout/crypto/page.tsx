@@ -25,7 +25,7 @@ export default async function CryptoCheckoutPage({ searchParams }: { searchParam
     >
       {order && pending && (
         <>
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
             Indiquez la référence <code className="break-all font-mono font-semibold">{order.id}</code> au vendeur avec le hash de votre
             transaction. La livraison démarre une fois le paiement confirmé.
           </p>

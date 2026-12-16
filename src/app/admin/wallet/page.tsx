@@ -45,7 +45,7 @@ export default async function AdminWalletPage() {
                       <p className="font-semibold text-accent">{p.username}</p>
                       <p className="break-all font-mono text-[11px] text-muted-foreground">{p.steamId64 ?? p.license ?? p.uuid}</p>
                     </TableCell>
-                    <TableCell className={`text-right font-mono font-semibold ${p.walletBalance < 0 ? "text-red-700" : ""}`}>{money(p.walletBalance)}</TableCell>
+                    <TableCell className={`text-right font-mono font-semibold ${p.walletBalance < 0 ? "text-red-400" : ""}`}>{money(p.walletBalance)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -65,7 +65,7 @@ export default async function AdminWalletPage() {
                     <TableCell><Badge variant={m.amountCents < 0 ? "neutral" : "success"}>{TYPES[m.type]}</Badge></TableCell>
                     <TableCell className="font-semibold">{m.player.username}</TableCell>
                     <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">{m.createdAt.toLocaleString("fr-FR")}</TableCell>
-                    <TableCell className={`whitespace-nowrap text-right font-mono font-semibold ${m.amountCents < 0 ? "text-red-700" : "text-emerald-700"}`}>{money(m.amountCents)}</TableCell>
+                    <TableCell className={`whitespace-nowrap text-right font-mono font-semibold ${m.amountCents < 0 ? "text-red-400" : "text-emerald-400"}`}>{money(m.amountCents)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

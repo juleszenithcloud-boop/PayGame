@@ -32,9 +32,9 @@ function steps(order: PublicOrder): { label: string; icon: typeof Check; state: 
 }
 
 const DOT: Record<State, string> = {
-  done: "border-emerald-600 bg-emerald-600 text-white",
-  current: "border-primary bg-blue-50 text-primary ring-4 ring-primary/15",
-  error: "border-red-600 bg-red-50 text-red-700",
+  done: "border-emerald-400 bg-emerald-500 text-white shadow-[0_0_18px_-2px_rgb(16_185_129/0.7)]",
+  current: "border-primary bg-primary/20 text-blue-200 shadow-glow",
+  error: "border-red-500 bg-red-500/15 text-red-300",
   todo: "border-border bg-card text-muted-foreground",
 };
 
@@ -72,7 +72,7 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
           return (
             <li key={step.label} className="relative flex flex-1 items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
               {i < all.length - 1 && (
-                <span aria-hidden className={`absolute left-[calc(50%+1.5rem)] top-5 hidden h-1 w-[calc(100%-3rem)] rounded-full sm:block ${step.state === "done" ? "bg-emerald-600" : "bg-stone-200"}`} />
+                <span aria-hidden className={`absolute left-[calc(50%+1.5rem)] top-5 hidden h-1 w-[calc(100%-3rem)] rounded-full sm:block ${step.state === "done" ? "bg-emerald-500" : "bg-muted"}`} />
               )}
               <span className={`grid size-10 shrink-0 place-items-center rounded-full border-2 ${DOT[step.state]}`}>
                 <Icon className="size-4" aria-hidden />
@@ -102,7 +102,7 @@ export function OrderTracker({ initial }: { initial: PublicOrder }) {
         </div>
       )}
 
-      <div className="rounded-b-xl border-t border-border bg-stone-50 p-5 text-sm">
+      <div className="rounded-b-2xl border-t border-border bg-black/30 p-5 text-sm">
         <p className="font-semibold text-accent">{order.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
         {order.giftFor && (
           <p className="mt-1 flex items-center gap-1.5 text-secondary">

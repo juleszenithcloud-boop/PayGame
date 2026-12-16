@@ -60,12 +60,12 @@ export default async function AdminOverviewPage() {
     return { label, cents: recentPaid.filter((o) => dayLabel(o.createdAt) === label).reduce((n, o) => n + o.totalCents, 0) };
   });
   const payments = (
-    [["STRIPE", "Carte (Stripe)", "bg-primary"], ["PAYPAL", "PayPal", "bg-secondary"], ["CRYPTO", "Crypto", "bg-accent"], ["WALLET", "Wallet", "bg-emerald-600"]] as const
+    [["STRIPE", "Carte (Stripe)", "bg-primary"], ["PAYPAL", "PayPal", "bg-secondary"], ["CRYPTO", "Crypto", "bg-violet"], ["WALLET", "Wallet", "bg-emerald-500"]] as const
   )
     .map(([g, label, color]) => ({ label, color, value: byStatus.filter((b) => b.gateway === g && (PAID as readonly string[]).includes(b.status)).reduce((n, b) => n + b._count, 0) }))
     .filter((s) => s.value > 0);
   const deliveries = [
-    { label: "Livrées", color: "bg-emerald-600", value: jobCount("DELIVERED") },
+    { label: "Livrées", color: "bg-emerald-500", value: jobCount("DELIVERED") },
     { label: "En attente", color: "bg-secondary", value: jobCount("QUEUED", "IN_PROGRESS") },
     { label: "En échec", color: "bg-red-600", value: failed },
   ];
