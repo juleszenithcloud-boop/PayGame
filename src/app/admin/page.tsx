@@ -1,5 +1,6 @@
 import { StoreSetup } from "@/components/admin/store-setup";
 import { RetryButton } from "@/components/admin/retry-button";
+import { CryptoConfirmForm, WalletRefundButton } from "@/components/admin/order-actions";
 import { STATUS_STYLE, card, sectionTitle } from "@/components/admin/ui";
 import { requireAdminPage } from "@/lib/admin-auth";
 import { getAdminStore } from "@/lib/admin-api";
@@ -24,13 +25,14 @@ export default async function AdminOverviewPage() {
       take: 30,
       include: { player: true, items: true, jobs: { include: { server: true }, orderBy: { createdAt: "asc" } } },
     }),
-    db.order.groupBy({ by: ["status"], where: { storeId: store.id }, _count: true, _sum: { totalCents: true } }),
+    db.order.groupBy({ by: ["status", "gateway"], where: { storeId: store.id }, _count: true, _sum: { totalCents: true } }),
     db.deliveryJob.count({ where: { status: "FAILED", order: { storeId: store.id } } }),
   ]);
 
-  const count = (s: string) => byStatus.find((b) => b.status === s)?._count ?? 0;
+  const count = (s: string) => byStatus.filter((b) => b.status === s).reduce((n, b) => n + b._count, 0);
   const revenue = byStatus
-    .filter((b) => ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"].includes(b.status))
+    // Les achats au wallet sont exclus : l'argent a déjà été compté à la recharge.
+    .filter((b) => b.gateway !== "WALLET" && ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"].includes(b.status))
     .reduce((sum, b) => sum + (b._sum.totalCents ?? 0), 0);
 
   const stats = [
@@ -82,6 +84,8 @@ export default async function AdminOverviewPage() {
                     {o.customerEmail && ` · ${o.customerEmail}`}
                   </p>
                   <p>{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</p>
+                  {o.gateway === "WALLET" && ["PAID", "DELIVERED", "PARTIALLY_DELIVERED"].includes(o.status) && <WalletRefundButton orderId={o.id} />}
+                  {o.gateway === "CRYPTO" && o.status === "PENDING" && <CryptoConfirmForm orderId={o.id} />}
                   {o.jobs.length === 0 ? (
                     <p className="text-muted-foreground">Aucun job de livraison.</p>
                   ) : (
