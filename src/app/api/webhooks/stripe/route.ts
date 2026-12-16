@@ -1,12 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import {
-  expireSubscription,
-  markOrderDisputed,
-  markOrderPaid,
-  markOrderRefunded,
-  renewSubscription,
-} from "@/lib/engine/delivery";
+import { markOrderDisputed, markOrderPaid, markOrderRefunded } from "@/lib/engine/delivery";
+import { expireSubscription, renewSubscription } from "@/lib/engine/subscriptions";
 import { handleError, json } from "@/lib/http";
 import { WebhookSignatureError } from "@/lib/providers";
 import { stripeProvider } from "@/lib/providers/stripe";

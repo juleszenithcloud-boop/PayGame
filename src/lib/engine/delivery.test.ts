@@ -6,13 +6,14 @@ import { ApiError } from "@/lib/http";
 import { generateApiKey } from "@/lib/server-auth";
 import {
   ackJob,
+  addInterval,
   claimJobs,
-  expireSubscription,
   markOrderPaid,
   markOrderRefunded,
   renderCommand,
   type Tx,
 } from "./delivery";
+import { expireSubscription } from "./subscriptions";
 
 // Le moteur parle à Prisma : on le remplace par une base en mémoire (voir src/test/fake-db.ts).
 vi.mock("@/lib/db", async () => ({ db: (await import("@/test/fake-db")).fakeDb }));
@@ -166,7 +167,7 @@ describe("création idempotente des jobs (markOrderPaid)", () => {
     expect(fakeDb.tables.subscription).toHaveLength(1);
     const sub = fakeDb.tables.subscription[0]!;
     expect(sub.gatewaySubscriptionId).toBe("sub_1");
-    expect(sub.expiresAt.getTime() - sub.currentPeriodStart.getTime()).toBe(30 * 864e5);
+    expect(sub.expiresAt).toEqual(addInterval(sub.currentPeriodStart, "MONTH", 1));
   });
 
   it("déclenche les commandes d'expiration une seule fois", async () => {

@@ -5,7 +5,26 @@ import { ApiError } from "../http";
 
 export type Tx = Prisma.TransactionClient;
 
-const INTERVAL_MS = { DAY: 864e5, WEEK: 6048e5, MONTH: 2592e6, YEAR: 31536e6 } as const;
+/** Fin de période calendaire (comme Stripe) : le 31 janvier + 1 mois donne le dernier jour de février. */
+export function addInterval(from: Date, interval: "DAY" | "WEEK" | "MONTH" | "YEAR", count: number): Date {
+  if (interval === "DAY" || interval === "WEEK") {
+    return new Date(from.getTime() + (interval === "DAY" ? 1 : 7) * count * 864e5);
+  }
+  const months = interval === "MONTH" ? count : count * 12;
+  const end = new Date(from);
+  end.setUTCDate(1);
+  end.setUTCMonth(end.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+  end.setUTCDate(Math.min(from.getUTCDate(), lastDay));
+  return end;
+}
+
+/** SteamID64 -> format historique STEAM_0:Y:Z attendu par ULX. Chaîne vide si invalide. */
+export function toSteamId2(steamId64: string | null | undefined): string {
+  if (!steamId64 || !/^\d{17}$/.test(steamId64)) return "";
+  const account = BigInt(steamId64) - BigInt("76561197960265728");
+  return account < BigInt(0) ? "" : `STEAM_0:${account % BigInt(2)}:${account / BigInt(2)}`;
+}
 
 /** Assainit une valeur injectée dans une commande serveur (anti-injection de commandes). */
 function safe(value: string | null | undefined): string {
@@ -18,12 +37,13 @@ export function renderCommand(template: string, p: PlayerIds): string {
   return template
     .replaceAll("{username}", safe(p.username))
     .replaceAll("{steamid64}", safe(p.steamId64))
+    .replaceAll("{steamid}", toSteamId2(p.steamId64))
     .replaceAll("{license}", safe(p.license))
     .replaceAll("{uuid}", safe(p.uuid));
 }
 
 /** Crée les jobs d'un package pour un déclencheur donné. Idempotent via `dedupeKey`. */
-async function enqueueCommands(
+export async function enqueueCommands(
   tx: Tx,
   args: {
     orderId: string;
@@ -101,7 +121,7 @@ export async function markOrderPaid(
     }
     if (pkg.type === "SUBSCRIPTION" && pkg.billingInterval) {
       const now = new Date();
-      const end = new Date(now.getTime() + INTERVAL_MS[pkg.billingInterval] * pkg.billingIntervalCount);
+      const end = addInterval(now, pkg.billingInterval, pkg.billingIntervalCount);
       await tx.subscription.create({
         data: {
           playerId: order.playerId,
@@ -176,39 +196,6 @@ export async function markOrderDisputed(tx: Tx, paymentRef: string): Promise<voi
   });
 }
 
-export async function renewSubscription(tx: Tx, subscriptionRef: string, periodEnd: Date): Promise<void> {
-  await tx.subscription.updateMany({
-    where: { gatewaySubscriptionId: subscriptionRef, status: { in: ["ACTIVE", "PAST_DUE"] } },
-    data: { status: "ACTIVE", currentPeriodStart: new Date(), currentPeriodEnd: periodEnd, expiresAt: periodEnd },
-  });
-}
-
-/** Fin d'abonnement : révocation automatique via les commandes EXPIRATION. */
-export async function expireSubscription(tx: Tx, subscriptionRef: string): Promise<void> {
-  const sub = await tx.subscription.findUnique({
-    where: { gatewaySubscriptionId: subscriptionRef },
-    include: { player: true },
-  });
-  if (!sub || sub.status === "EXPIRED") return;
-
-  await tx.subscription.update({ where: { id: sub.id }, data: { status: "EXPIRED", expiresAt: new Date() } });
-  if (!sub.orderId) return;
-  const item = await tx.orderItem.findFirst({ where: { orderId: sub.orderId, packageId: sub.packageId } });
-  const order = await tx.order.findUnique({ where: { id: sub.orderId }, select: { storeId: true } });
-  if (!item || !order) return;
-
-  await enqueueCommands(tx, {
-    orderId: sub.orderId,
-    orderItemId: item.id,
-    packageId: sub.packageId,
-    storeId: order.storeId,
-    trigger: "EXPIRATION",
-    player: sub.player,
-    units: 1,
-    keyScope: `expire:${sub.id}`,
-  });
-}
-
 export interface ClaimedJob {
   id: string;
   orderId: string;
@@ -240,8 +227,16 @@ export async function claimJobs(server: GameServer, onlineIds: ReadonlySet<strin
       serverId: server.id,
       attempts: { lt: maxAttempts },
       availableAt: { lte: now },
-      order: { status: { in: ["PAID", "PARTIALLY_DELIVERED", "DELIVERED", "REFUNDED"] } },
-      OR: [{ status: "QUEUED" }, { status: "IN_PROGRESS", lockedAt: { lt: staleBefore } }],
+      AND: [
+        { OR: [{ status: "QUEUED" }, { status: "IN_PROGRESS", lockedAt: { lt: staleBefore } }] },
+        // Les révocations (remboursement / expiration) partent quel que soit le statut de la commande.
+        {
+          OR: [
+            { trigger: { in: ["REFUND", "EXPIRATION"] } },
+            { order: { status: { in: ["PAID", "PARTIALLY_DELIVERED", "DELIVERED", "REFUNDED"] } } },
+          ],
+        },
+      ],
     },
     include: { order: { include: { player: true } } },
     orderBy: { createdAt: "asc" },
@@ -307,8 +302,8 @@ export async function ackJob(
 }
 
 /** DELIVERED si tout est livré ; PARTIALLY_DELIVERED si plus rien n'est en attente mais certains jobs ont échoué. */
-export async function refreshOrderStatus(orderId: string): Promise<void> {
-  const grouped = await db.deliveryJob.groupBy({
+export async function refreshOrderStatus(orderId: string, client: Tx = db): Promise<void> {
+  const grouped = await client.deliveryJob.groupBy({
     by: ["status"],
     where: { orderId, trigger: "PURCHASE" },
     _count: true,
@@ -319,7 +314,7 @@ export async function refreshOrderStatus(orderId: string): Promise<void> {
 
   const next = n("FAILED") === 0 ? "DELIVERED" : n("DELIVERED") > 0 ? "PARTIALLY_DELIVERED" : null;
   if (!next) return;
-  await db.order.updateMany({
+  await client.order.updateMany({
     where: { id: orderId, status: { in: ["PAID", "PARTIALLY_DELIVERED"] } },
     data: { status: next },
   });
