@@ -101,6 +101,18 @@ model Store {
   headline        String           @default("")
   tagline         String           @default("")
   customCss       String           @default("")
+  // E-mails transactionnels (SMTP de la boutique). Le mot de passe est chiffré (AES-256-GCM).
+  emailEnabled    Boolean          @default(false)
+  smtpHost        String           @default("")
+  smtpPort        Int              @default(587)
+  smtpSecure      Boolean          @default(false)
+  smtpUser        String           @default("")
+  smtpPasswordEnc String           @default("")
+  emailFromName   String           @default("")
+  emailFrom       String           @default("")
+  emailReplyTo    String           @default("")
+  emailFooter     String           @default("")
+  emailEvents     String[]         @default(["order.paid", "order.delivered", "order.refunded", "subscription.expired"])
   enabledGateways PaymentGateway[] @default([STRIPE])
   ownerId         String
   createdAt       DateTime         @default(now())
@@ -116,6 +128,7 @@ model Store {
   orders           Order[]
   apiKeys          ApiKey[]
   webhookEndpoints WebhookEndpoint[]
+  emails           EmailMessage[]
 
   @@index([ownerId])
 }
@@ -494,4 +507,34 @@ model WebhookAttempt {
   delivery WebhookDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
 
   @@index([deliveryId])
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/** File d'envoi : le message est rédigé quand l'événement a lieu, puis envoyé (et renvoyé en cas d'échec) par le worker. */
+model EmailMessage {
+  id            String      @id @default(cuid())
+  storeId       String
+  orderId       String?
+  event         String
+  toEmail       String
+  subject       String
+  html          String
+  text          String
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  nextAttemptAt DateTime    @default(now())
+  lastError     String?
+  dedupeKey     String      @unique
+  createdAt     DateTime    @default(now())
+  sentAt        DateTime?
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([storeId, createdAt])
 }
