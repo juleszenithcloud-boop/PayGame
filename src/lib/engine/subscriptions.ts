@@ -2,6 +2,7 @@ import type { Player, Prisma, Subscription, SubscriptionStatus } from "@prisma/c
 import { db } from "../db";
 import { env } from "../env";
 import { enqueueCommands, refreshOrderStatus, type Tx } from "./delivery";
+import { emailOrderEvent } from "../email/queue";
 import { emit } from "./webhooks-out";
 
 type SubscriptionWithPlayer = Subscription & { player: Player };
@@ -39,6 +40,8 @@ async function revoke(
     expiresAt: sub.expiresAt,
     player: { username: sub.player.username, steamId64: sub.player.steamId64, license: sub.player.license, uuid: sub.player.uuid },
   }));
+
+  if (sub.orderId) await emailOrderEvent(tx, "subscription.expired", sub.orderId, { occurrence: `${sub.id}:${sub.currentPeriodEnd.getTime()}` });
 
   // Un autre abonnement encore valide pour le même joueur et pack : on ne retire pas l'avantage.
   const covered = await tx.subscription.count({

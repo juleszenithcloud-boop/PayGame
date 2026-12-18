@@ -1,4 +1,5 @@
 import { requireCron } from "@/lib/cron-auth";
+import { processEmailQueue } from "@/lib/email/queue";
 import { processWebhookQueue } from "@/lib/engine/webhooks-out";
 import { handleError, json } from "@/lib/http";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   try {
     requireCron(req);
-    return json(await processWebhookQueue(100));
+    return json({ webhooks: await processWebhookQueue(100), emails: await processEmailQueue(100) });
   } catch (err) {
     return handleError(err);
   }

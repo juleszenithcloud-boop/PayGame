@@ -1,3 +1,4 @@
+import { processEmailQueue } from "./lib/email/queue";
 import { processWebhookQueue } from "./lib/engine/webhooks-out";
 import { assertSecureEnv } from "./lib/security";
 
@@ -11,7 +12,7 @@ export function startServer(): void {
     process.exit(1);
   }
 
-  // Envoi des webhooks sortants. WEBHOOK_WORKER=off pour passer par /api/cron/webhooks.
+  // Envoi des webhooks sortants et des e-mails. WEBHOOK_WORKER=off pour passer par /api/cron/webhooks.
   if (process.env.WEBHOOK_WORKER === "off") return;
   let running = false;
   setInterval(async () => {
@@ -19,6 +20,7 @@ export function startServer(): void {
     running = true;
     try {
       await processWebhookQueue();
+      await processEmailQueue();
     } catch (err) {
       console.error("[webhooks] envoi impossible", err instanceof Error ? err.message.split("\n").at(-1) : err);
     } finally {

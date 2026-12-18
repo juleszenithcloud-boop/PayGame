@@ -3,6 +3,7 @@ import { db } from "../db";
 import { env } from "../env";
 import { ApiError } from "../http";
 import { recordCommission } from "./commissions";
+import { emailOrderEvent } from "../email/queue";
 import { emitOrderEvent } from "./webhooks-out";
 
 export type Tx = Prisma.TransactionClient;
@@ -159,7 +160,11 @@ export async function markOrderPaid(
   // Rien à livrer en jeu (ex. recharge wallet seule) : commande terminée.
   if (jobCount === 0) await tx.order.update({ where: { id: order.id }, data: { status: "DELIVERED" } });
   await emitOrderEvent(tx, "order.paid", order.id);
-  if (jobCount === 0) await emitOrderEvent(tx, "order.delivered", order.id);
+  await emailOrderEvent(tx, "order.paid", order.id);
+  if (jobCount === 0) {
+    await emitOrderEvent(tx, "order.delivered", order.id);
+    await emailOrderEvent(tx, "order.delivered", order.id);
+  }
   return true;
 }
 
@@ -223,6 +228,7 @@ export async function refundOrder(tx: Tx, orderId: string): Promise<boolean> {
     data: { status: "CANCELED", expiresAt: new Date() },
   });
   await emitOrderEvent(tx, "order.refunded", order.id);
+  await emailOrderEvent(tx, "order.refunded", order.id);
   return true;
 }
 
@@ -361,5 +367,8 @@ export async function refreshOrderStatus(orderId: string, client: Tx = db): Prom
     where: { id: orderId, status: { in: ["PAID", "PARTIALLY_DELIVERED"] } },
     data: { status: next },
   });
-  if (changed.count && next === "DELIVERED") await emitOrderEvent(client, "order.delivered", orderId);
+  if (changed.count && next === "DELIVERED") {
+    await emitOrderEvent(client, "order.delivered", orderId);
+    await emailOrderEvent(client, "order.delivered", orderId);
+  }
 }
