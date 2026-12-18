@@ -141,6 +141,23 @@ Vous pouvez aussi vous connecter avec `ADMIN_SECRET` seul. La session est un coo
 
 L'admin gère la boutique la plus ancienne ; si aucune n'existe, un formulaire de création s'affiche.
 
+## E-mails aux clients
+
+Chaque boutique choisit d'envoyer ou non des e-mails : **Administration → E-mails**. Elle saisit son serveur SMTP (serveur, port, identifiant, mot de passe) et l'adresse d'expédition ; PayGame rédige et envoie le reste.
+
+| Événement | E-mail |
+| --- | --- |
+| Paiement confirmé | confirmation de commande avec lien de suivi |
+| Commande livrée | livraison effectuée |
+| Remboursement | commande remboursée |
+| Abonnement expiré | avantages retirés, lien vers la boutique |
+
+- Le panier propose un champ e-mail facultatif, seulement si la boutique a activé les e-mails. Sans adresse, aucun message n'est envoyé.
+- Les messages sont mis en file dans la même transaction que l'événement, puis envoyés par le worker intégré (ou par `POST /api/cron/webhooks` si `WEBHOOK_WORKER=off`). En cas d'échec : 5 nouveaux essais espacés (de 1 min à 12 h), puis statut « Échec » avec un bouton **Relancer** dans le journal.
+- Le mot de passe SMTP est chiffré (AES-256-GCM) avec une clé dérivée de `API_KEY_PEPPER` : si vous changez ce secret, il faut le ressaisir.
+- La page affiche un aperçu des messages tels que les clients les reçoivent, et un bouton envoie un message de test.
+- Avec `MULTI_STORE=1`, un serveur SMTP sur une adresse interne est refusé.
+
 ## Plusieurs boutiques
 
 `MULTI_STORE=1` ouvre l'inscription : chaque compte crée sa boutique (`/?store=<slug>`) et ne voit que la sienne. La connexion par `ADMIN_SECRET` reste celle de l'opérateur et ouvre la boutique la plus ancienne.
