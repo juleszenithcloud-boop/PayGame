@@ -16,7 +16,7 @@ const STEPS = [
   ["Recevez en jeu", "Le serveur exécute la livraison après le paiement."],
 ];
 
-export function Shop({ store, current, look }: { store: CatalogStore; current?: string; look: Appearance }) {
+export function Shop({ store, current, look }: { store: CatalogStore; current?: string; look: Appearance & { emailEnabled?: boolean } }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [cartError, setCartError] = useState<string | null>(null);
   const [category, setCategory] = useState<string | null>(null);
@@ -122,6 +122,7 @@ export function Shop({ store, current, look }: { store: CatalogStore; current?: 
       <CartSheet
         ref={sheet}
         storeId={store.id}
+        emailEnabled={look.emailEnabled}
         gateways={store.gateways}
         items={items}
         cartError={cartError}

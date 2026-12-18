@@ -45,6 +45,7 @@ export interface CheckoutFormInput {
   username: string;
   idKind: IdKind;
   playerId: string;
+  email?: string;
   couponCode: string;
   creatorCode: string;
   gateway?: string;
@@ -62,6 +63,7 @@ export function buildCheckoutBody(f: CheckoutFormInput) {
     items: f.items.map((i) => ({ packageId: i.pkg.id, quantity: i.quantity })),
     // Le bénéficiaire joue au même jeu : même type d'identifiant que l'acheteur.
     ...(f.gift ? { recipient: { username: f.gift.username.trim(), [f.idKind]: f.gift.playerId.trim() } } : {}),
+    ...(f.email?.trim() ? { customerEmail: f.email.trim() } : {}),
     ...(coupon ? { couponCode: coupon } : {}),
     ...(creator ? { creatorCode: creator } : {}),
     ...(f.gateway ? { gateway: f.gateway } : {}),

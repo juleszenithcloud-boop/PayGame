@@ -25,7 +25,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (store) {
     const look = await db.store.findUniqueOrThrow({
       where: { id: store.id },
-      select: { accentColor: true, logoUrl: true, bannerUrl: true, headline: true, tagline: true, customCss: true },
+      select: { accentColor: true, logoUrl: true, bannerUrl: true, headline: true, tagline: true, customCss: true, emailEnabled: true },
     });
     return <Shop store={store} current={ref} look={look} />;
   }

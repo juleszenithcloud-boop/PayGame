@@ -16,6 +16,8 @@ const STEPS = ["Panier", "Joueur", "Paiement"];
 
 interface Props {
   storeId: string;
+  /** La boutique envoie des e-mails : on propose de laisser une adresse. */
+  emailEnabled?: boolean;
   gateways: string[];
   items: CartItem[];
   cartError: string | null;
@@ -27,11 +29,12 @@ interface Props {
  * Panier en panneau latéral, une étape à la fois. Le <dialog> reste monté :
  * la saisie est conservée quand on le ferme.
  */
-export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet({ storeId, gateways, items, cartError, onAdd, onRemove }, ref) {
+export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet({ storeId, emailEnabled, gateways, items, cartError, onAdd, onRemove }, ref) {
   const [step, setStep] = useState(0);
   const [username, setUsername] = useState("");
   const [idKind, setIdKind] = useState<IdKind>("steamId64");
   const [playerId, setPlayerId] = useState("");
+  const [email, setEmail] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [creatorCode, setCreatorCode] = useState("");
   const [isGift, setIsGift] = useState(false);
@@ -76,7 +79,7 @@ export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet
     if (loading || !selected) return;
     setErrors([]);
     const body = buildCheckoutBody({
-      storeId, items, username, idKind, playerId, couponCode, creatorCode, gateway: selected, walletToken,
+      storeId, items, username, idKind, playerId, email, couponCode, creatorCode, gateway: selected, walletToken,
       gift: isGift && giftable ? { username: giftName, playerId: giftId } : undefined,
     });
     // Même contenu = même clé : un double-clic ne crée pas deux commandes.
@@ -176,6 +179,11 @@ export const CartSheet = forwardRef<HTMLDialogElement, Props>(function CartSheet
                 <Field label="Identifiant" hint={IDS[idKind].help}>
                   <Input required value={playerId} onChange={(e) => setPlayerId(e.target.value)} placeholder={IDS[idKind].placeholder} className="font-mono" />
                 </Field>
+                {emailEnabled && (
+                  <Field label="E-mail (facultatif)" hint="Pour recevoir la confirmation et la livraison par e-mail.">
+                    <Input type="email" maxLength={200} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </Field>
+                )}
                 {giftable && <Check label="Offrir à un autre joueur" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} />}
                 {giftable && isGift && (
                   <div className="space-y-4 border-l-2 border-amber pl-3">
